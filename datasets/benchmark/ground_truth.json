@@ -1,0 +1,77 @@
+{
+  "01_arjun_mehta_ideal_fit.pdf": {
+    "relevance": 3,
+    "tier": "Ideal",
+    "notes": "4.5 yrs exp; demonstrates Python, FastAPI, PostgreSQL, Docker, AWS in work/projects."
+  },
+  "02_priya_nair_strong_fit.docx": {
+    "relevance": 3,
+    "tier": "Ideal",
+    "notes": "4 yrs exp; demonstrates Python, FastAPI, SQL/PostgreSQL, Docker, AWS in work."
+  },
+  "03_rohan_das_project_heavy.pdf": {
+    "relevance": 2,
+    "tier": "Strong",
+    "notes": "2.5 yrs exp; deep production FastAPI + PostgreSQL + AI embedding projects."
+  },
+  "04_vikram_rao_keyword_stuffer.pdf": {
+    "relevance": 0,
+    "tier": "Poor/Keyword Stuffer",
+    "notes": "Repeats every JD keyword 3x in Skills, but Experience is only manual QA & Excel."
+  },
+  "05_sneha_kulkarni_transferable.docx": {
+    "relevance": 1,
+    "tier": "Partial/Transferable",
+    "notes": "Strong Flask, MySQL, GCP, Celery experience; tests skill transferability."
+  },
+  "06_kabir_verma_semantic_no_skills.pdf": {
+    "relevance": 0,
+    "tier": "Poor/Keyword Stuffer",
+    "notes": "Buzzword-heavy essays on distributed AI architectures without Python/FastAPI/SQL proof."
+  },
+  "07_ananya_sen_overqualified.pdf": {
+    "relevance": 3,
+    "tier": "Ideal",
+    "notes": "11 yrs backend architecture with Python, PostgreSQL, AWS, Docker; must not be penalized."
+  },
+  "08_dev_patel_junior.docx": {
+    "relevance": 1,
+    "tier": "Partial/Transferable",
+    "notes": "0.8 yrs exp with solid Python/FastAPI internship projects."
+  },
+  "09_meera_iyer_outdated_stack.pdf": {
+    "relevance": 0,
+    "tier": "Poor/Keyword Stuffer",
+    "notes": "6 yrs exp in PHP, jQuery, Oracle DB; high experience but low skill match."
+  },
+  "10_siddharth_jain_date_anomaly.pdf": {
+    "relevance": 2,
+    "tier": "Strong",
+    "notes": "Good Python/FastAPI/Docker skills, but overlapping/contradictory employment dates."
+  },
+  "11_tanya_sharma_two_column.docx": {
+    "relevance": 2,
+    "tier": "Strong",
+    "notes": "Formatted using Word tables; strong Python, FastAPI, PostgreSQL, Docker."
+  },
+  "12_karthik_reddy_fullstack_react.pdf": {
+    "relevance": 1,
+    "tier": "Partial/Transferable",
+    "notes": "Strong Python/FastAPI + React/TypeScript, missing Docker/AWS."
+  },
+  "13_neha_gupta_data_engineer.docx": {
+    "relevance": 1,
+    "tier": "Partial/Transferable",
+    "notes": "Strong Python, SQL, AWS, Airflow, missing FastAPI."
+  },
+  "14_amit_bose_frontend_only.pdf": {
+    "relevance": 0,
+    "tier": "Poor/Keyword Stuffer",
+    "notes": "Pure React/CSS/Figma frontend developer; low relevance."
+  },
+  "15_pooja_menon_minimalist.pdf": {
+    "relevance": 2,
+    "tier": "Strong",
+    "notes": "Concise 1-page resume with high evidence density in Python, FastAPI, PostgreSQL, AWS."
+  }
+}

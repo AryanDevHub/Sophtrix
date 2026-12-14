@@ -1,0 +1,154 @@
+{
+  "canonical_skills": {
+    "Python": ["python", "python3", "py"],
+    "FastAPI": ["fastapi", "fast api"],
+    "Flask": ["flask"],
+    "Django": ["django", "django rest framework", "drf"],
+    "React": ["react", "react.js", "reactjs"],
+    "Angular": ["angular", "angularjs", "angular.js"],
+    "Vue.js": ["vue", "vue.js", "vuejs"],
+    "Node.js": ["node.js", "nodejs", "node"],
+    "Express.js": ["express", "express.js", "expressjs"],
+    "JavaScript": ["javascript", "js", "ecmascript", "es6"],
+    "TypeScript": ["typescript", "ts"],
+    "PostgreSQL": ["postgresql", "postgres", "psql"],
+    "MySQL": ["mysql"],
+    "SQL": ["sql", "t-sql", "pl/sql"],
+    "MongoDB": ["mongodb", "mongo"],
+    "Redis": ["redis"],
+    "Docker": ["docker", "dockerfile", "docker compose", "docker-compose"],
+    "Kubernetes": ["kubernetes", "k8s"],
+    "AWS": ["aws", "amazon web services", "ec2", "s3", "lambda"],
+    "GCP": ["gcp", "google cloud", "google cloud platform"],
+    "Azure": ["azure", "microsoft azure"],
+    "Machine Learning": ["machine learning", "ml"],
+    "Sentence Transformers": ["sentence transformers", "sentence-transformers", "sbert"],
+    "PyTorch": ["pytorch", "torch"],
+    "TensorFlow": ["tensorflow", "tf"],
+    "scikit-learn": ["scikit-learn", "sklearn", "scikit learn"],
+    "NLP": ["nlp", "natural language processing"],
+    "Java": ["java", "jdk", "jvm"],
+    "Spring Boot": ["spring boot", "springboot", "spring"],
+    "C++": ["c++", "cpp"],
+    "C#": ["c#", "csharp"],
+    ".NET": [".net", "dotnet", "asp.net", ".net core"],
+    "GraphQL": ["graphql"],
+    "REST API": ["rest api", "restful", "rest apis", "restful apis"],
+    "Git": ["git", "github", "gitlab"],
+    "CI/CD": ["ci/cd", "cicd", "github actions", "jenkins"],
+    "Terraform": ["terraform", "iac"],
+    "Linux": ["linux", "ubuntu", "bash"],
+    "Apache Spark": ["spark", "apache spark", "pyspark"],
+    "Apache Kafka": ["kafka", "apache kafka"]
+  },
+  "transferability_map": [
+    {
+      "source": "Angular",
+      "target": "React",
+      "credit": 0.6,
+      "explanation": "Both use component-based frontend architecture, though state management and APIs differ."
+    },
+    {
+      "source": "Vue.js",
+      "target": "React",
+      "credit": 0.65,
+      "explanation": "Both share reactive component-based UI patterns and virtual DOM concepts."
+    },
+    {
+      "source": "React",
+      "target": "Angular",
+      "credit": 0.55,
+      "explanation": "Both are component-based SPA frameworks, though Angular uses TypeScript-first DI and RxJS."
+    },
+    {
+      "source": "Express.js",
+      "target": "Node.js",
+      "credit": 0.7,
+      "explanation": "Express runs directly on the Node.js runtime and uses its asynchronous event loop."
+    },
+    {
+      "source": "MySQL",
+      "target": "PostgreSQL",
+      "credit": 0.65,
+      "explanation": "Strong relational SQL transferability, differing in advanced indexing and JSONB features."
+    },
+    {
+      "source": "PostgreSQL",
+      "target": "MySQL",
+      "credit": 0.65,
+      "explanation": "Strong relational SQL transferability across schema design, joins, and transactions."
+    },
+    {
+      "source": "Flask",
+      "target": "FastAPI",
+      "credit": 0.65,
+      "explanation": "Both are lightweight Python web frameworks; FastAPI adds async-first routing and Pydantic validation."
+    },
+    {
+      "source": "Django",
+      "target": "FastAPI",
+      "credit": 0.55,
+      "explanation": "Strong Python web backend experience, though Django is synchronous batteries-included vs FastAPI async."
+    },
+    {
+      "source": "FastAPI",
+      "target": "Flask",
+      "credit": 0.65,
+      "explanation": "Both share Python WSGI/ASGI web routing and middleware patterns."
+    },
+    {
+      "source": "GCP",
+      "target": "AWS",
+      "credit": 0.6,
+      "explanation": "Core cloud infrastructure concepts (IAM, compute, object storage, serverless) transfer directly across providers."
+    },
+    {
+      "source": "Azure",
+      "target": "AWS",
+      "credit": 0.55,
+      "explanation": "Cloud architecture, networking, and managed service concepts transfer across hyperscalers."
+    },
+    {
+      "source": "AWS",
+      "target": "GCP",
+      "credit": 0.6,
+      "explanation": "Core cloud infrastructure concepts (IAM, compute, object storage, serverless) transfer directly across providers."
+    },
+    {
+      "source": "PyTorch",
+      "target": "TensorFlow",
+      "credit": 0.6,
+      "explanation": "Both are deep learning frameworks sharing tensor operations, autograd, and training loop concepts."
+    },
+    {
+      "source": "TensorFlow",
+      "target": "PyTorch",
+      "credit": 0.6,
+      "explanation": "Both are deep learning frameworks sharing neural network layers, optimizers, and GPU training workflows."
+    },
+    {
+      "source": "JavaScript",
+      "target": "TypeScript",
+      "credit": 0.65,
+      "explanation": "TypeScript is a typed superset of JavaScript; runtime semantics and ecosystem transfer directly."
+    },
+    {
+      "source": "Java",
+      "target": "C#",
+      "credit": 0.55,
+      "explanation": "Both are statically typed OOP languages with managed runtimes and similar enterprise patterns."
+    },
+    {
+      "source": "C#",
+      "target": "Java",
+      "credit": 0.55,
+      "explanation": "Both are statically typed OOP languages with managed runtimes and similar enterprise patterns."
+    },
+    {
+      "source": "Docker",
+      "target": "Kubernetes",
+      "credit": 0.45,
+      "explanation": "Containerization fundamentals transfer directly, though Kubernetes adds orchestration and cluster networking."
+    }
+  ]
+}

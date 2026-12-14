@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+from enum import Enum
+from typing import Dict, List, Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+
+class SectionType(str, Enum):
+    summary = "summary"
+    skills = "skills"
+    experience = "experience"
+    projects = "projects"
+    education = "education"
+    other = "other"
+
+
+class EvidenceStrength(float, Enum):
+    demonstrated = 1.0
+    skills_only = 0.6
+    transferable = 0.5
+    missing = 0.0
+
+
+class RequirementImportance(float, Enum):
+    mandatory = 2.0
+    preferred = 1.0
+
+
+class JDRequirement(BaseModel):
+    skill: str
+    importance: RequirementImportance = RequirementImportance.mandatory
+    weight: float = Field(default=2.0, ge=0.0)
+    source_text: str = ""
+
+    @model_validator(mode="after")
+    def _sync_weight(self) -> "JDRequirement":
+        if self.weight == 2.0 and self.importance == RequirementImportance.preferred:
+            self.weight = float(self.importance.value)
+        return self
+
+
+class ParsedJD(BaseModel):
+    role_title: str = ""
+    min_experience_years: float = Field(default=0.0, ge=0.0)
+    required_skills: List[str] = Field(default_factory=list)
+    preferred_skills: List[str] = Field(default_factory=list)
+    requirements: List[JDRequirement] = Field(default_factory=list)
+    responsibilities: List[str] = Field(default_factory=list)
+    raw_text: str = ""
+
+
+class ResumeEvidenceItem(BaseModel):
+    requirement: str
+    section: SectionType
+    strength: EvidenceStrength
+    score: float = Field(default=0.0, ge=0.0, le=1.0)
+    snippet: str = ""
+    rationale: str = ""
+    transfer_note: str = ""
+
+
+class ParsedResume(BaseModel):
+    candidate_id: str
+    file_name: str
+    candidate_name: str = ""
+    raw_text: str = ""
+    sections: Dict[SectionType, List[str]] = Field(
+        default_factory=lambda: {section: [] for section in SectionType}
+    )
+    extracted_skills: List[str] = Field(default_factory=list)
+    total_experience_years: float = Field(default=0.0, ge=0.0)
+    experience_confidence: Literal["High", "Medium", "Low"] = "Low"
+    date_ranges: List[str] = Field(default_factory=list)
+    parse_warnings: List[str] = Field(default_factory=list)
+
+
+class ScoringWeights(BaseModel):
+    skills: float = Field(default=0.45, ge=0.0, le=1.0)
+    semantic: float = Field(default=0.30, ge=0.0, le=1.0)
+    experience: float = Field(default=0.15, ge=0.0, le=1.0)
+    reranker: float = Field(default=0.10, ge=0.0, le=1.0)
+
+    @model_validator(mode="after")
+    def _validate_sum(self) -> "ScoringWeights":
+        total = self.skills + self.semantic + self.experience + self.reranker
+        if total <= 0.0:
+            raise ValueError("ScoringWeights must sum to a positive value.")
+        return self
+
+
+class CandidateScoreBreakdown(BaseModel):
+    candidate_id: str
+    candidate_name: str = ""
+    file_name: str = ""
+    final_score: float = Field(default=0.0, ge=0.0, le=100.0)
+    skills_score: float = Field(default=0.0, ge=0.0, le=100.0)
+    semantic_score: float = Field(default=0.0, ge=0.0, le=100.0)
+    experience_score: float = Field(default=0.0, ge=0.0, le=100.0)
+    reranker_score: float = Field(default=0.0, ge=0.0, le=100.0)
+    evidence_items: List[ResumeEvidenceItem] = Field(default_factory=list)
+    evidence_coverage_score: float = Field(default=0.0, ge=0.0, le=100.0)
+    stability_ranks: Dict[str, int] = Field(default_factory=dict)
+    stability_label: str = "Stable"
+    interview_questions: List[str] = Field(default_factory=list)
+    parse_warnings: List[str] = Field(default_factory=list)

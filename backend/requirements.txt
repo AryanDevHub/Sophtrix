@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+pymupdf
+python-docx
+sentence-transformers
+torch
+scikit-learn
+numpy
+sqlalchemy
+psycopg2-binary
+python-dotenv
+reportlab
+pytest

@@ -1,0 +1,15 @@
+Senior/Mid Backend & AI Engineer
+
+We are hiring a Backend & AI Engineer with at least 3 years of experience building scalable APIs and applied NLP/ML services.
+
+Responsibilities
+- Design and maintain high-throughput backend microservices in Python and FastAPI.
+- Architect PostgreSQL schemas, optimize queries, and manage containerized deployments with Docker on AWS.
+- Build and evaluate semantic search, embedding, and reranking pipelines for production workloads.
+- Collaborate with product and infrastructure teams to ensure reliability, observability, and deterministic behavior.
+
+Required Skills
+- Python, FastAPI, PostgreSQL, Docker, AWS
+
+Nice to Have
+- Sentence Transformers, Redis, Kubernetes

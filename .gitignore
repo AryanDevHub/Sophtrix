@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+.venv/
+
+# Python caches & bytecode
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Local databases & environment secrets
+*.db
+*.sqlite3
+.env
+.env.*
+!.env.example
+
+# Frontend build output
+frontend/dist/
