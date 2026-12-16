@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from datetime import datetime
 from enum import Enum
-from typing import Dict, List, Literal
+from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class SectionType(str, Enum):
@@ -12,6 +13,9 @@ class SectionType(str, Enum):
     experience = "experience"
     projects = "projects"
     education = "education"
+    achievements = "achievements"
+    leadership = "leadership"
+    certifications = "certifications"
     other = "other"
 
 
@@ -64,6 +68,11 @@ class ParsedResume(BaseModel):
     candidate_id: str
     file_name: str
     candidate_name: str = ""
+    email: str = ""
+    phone: str = ""
+    location: str = ""
+    profile_links: List[Dict[str, str]] = Field(default_factory=list)
+    project_links: List[Dict[str, str]] = Field(default_factory=list)
     raw_text: str = ""
     sections: Dict[SectionType, List[str]] = Field(
         default_factory=lambda: {section: [] for section in SectionType}
@@ -104,3 +113,64 @@ class CandidateScoreBreakdown(BaseModel):
     stability_label: str = "Stable"
     interview_questions: List[str] = Field(default_factory=list)
     parse_warnings: List[str] = Field(default_factory=list)
+
+
+InterviewRound = Literal["Technical Screen", "System Design", "Hiring Manager"]
+InterviewDuration = Literal[30, 45, 60]
+
+
+class InterviewScheduleInput(BaseModel):
+    interview_date: str
+    start_time: str
+    duration_minutes: InterviewDuration = 45
+    timezone: str = Field(default="Asia/Kolkata", min_length=1, max_length=64)
+    interviewer_name: str = Field(default="Hiring Panel", min_length=1, max_length=128)
+    interview_round: InterviewRound = "Technical Screen"
+    meeting_link: str = Field(
+        default="https://meet.google.com/sophtrix-interview", max_length=512
+    )
+
+    @field_validator("interview_date")
+    @classmethod
+    def _validate_date(cls, value: str) -> str:
+        datetime.strptime(value.strip(), "%Y-%m-%d")
+        return value.strip()
+
+    @field_validator("start_time")
+    @classmethod
+    def _validate_time(cls, value: str) -> str:
+        datetime.strptime(value.strip(), "%H:%M")
+        return value.strip()
+
+
+class InterviewPrepBrief(BaseModel):
+    demonstrated_strengths: List[Dict[str, str]] = Field(default_factory=list)
+    focus_areas: List[str] = Field(default_factory=list)
+    interview_questions: List[str] = Field(default_factory=list)
+
+
+class InterviewDraftResponse(BaseModel):
+    session_id: str
+    candidate_id: str
+    candidate_name: str
+    email_subject: str
+    email_body: str
+    prep_brief: InterviewPrepBrief
+    suggested_schedule: InterviewScheduleInput
+
+
+class InterviewConfirmRequest(InterviewScheduleInput):
+    email_subject: Optional[str] = None
+    email_body: Optional[str] = None
+    reviewer: str = "Recruiter"
+
+
+class InterviewConfirmResponse(BaseModel):
+    session_id: str
+    candidate_id: str
+    status: str
+    schedule: InterviewScheduleInput
+    confirmed_at: str
+    ics_content: str
+    ics_filename: str
+    review_history: List[Dict[str, Any]] = Field(default_factory=list)

@@ -4,9 +4,129 @@ export type SectionType =
   | "experience"
   | "projects"
   | "education"
+  | "achievements"
+  | "leadership"
+  | "certifications"
   | "other";
 
 export type SkillToggleMode = "mandatory" | "preferred" | "ignored";
+
+export type PipelineStatus =
+  | "unreviewed"
+  | "shortlisted"
+  | "on_hold"
+  | "rejected"
+  | "interview_scheduled";
+
+export interface ReviewHistoryItem {
+  id?: number;
+  previous_status: PipelineStatus | string;
+  new_status: PipelineStatus | string;
+  reviewer: string;
+  note: string;
+  created_at: string;
+}
+
+export interface PipelineStatusResponse {
+  session_id: string;
+  candidate_id: string;
+  status: PipelineStatus;
+  recruiter_notes: string;
+  decision_reason: string;
+  updated_at?: string | null;
+  review_history: ReviewHistoryItem[];
+}
+
+export type InterviewRound =
+  | "Technical Screen"
+  | "System Design"
+  | "Hiring Manager";
+
+export interface InterviewScheduleInput {
+  interview_date: string;
+  start_time: string;
+  duration_minutes: 30 | 45 | 60;
+  timezone: string;
+  interviewer_name: string;
+  interview_round: InterviewRound;
+  meeting_link: string;
+}
+
+export interface InterviewPrepBrief {
+  demonstrated_strengths: { skill: string; snippet: string; section: string }[];
+  focus_areas: string[];
+  interview_questions: string[];
+}
+
+export interface InterviewDraftResponse {
+  session_id: string;
+  candidate_id: string;
+  candidate_name: string;
+  email_subject: string;
+  email_body: string;
+  prep_brief: InterviewPrepBrief;
+  suggested_schedule: InterviewScheduleInput;
+}
+
+export interface InterviewConfirmResponse {
+  session_id: string;
+  candidate_id: string;
+  status: PipelineStatus;
+  schedule: InterviewScheduleInput;
+  confirmed_at: string;
+  ics_content: string;
+  ics_filename: string;
+  review_history: ReviewHistoryItem[];
+}
+
+export type CopilotIntent =
+  | "evidence_lookup"
+  | "ranking_explanation"
+  | "interview_prep";
+
+export type EngineMode =
+  | "llm_verified"
+  | "bge_deterministic"
+  | "keyword_deterministic";
+
+export interface CopilotCitation {
+  candidate_id: string;
+  candidate_name: string;
+  snippet: string;
+  section: string;
+  strength_label: string;
+  score: number;
+}
+
+export interface CopilotScoreComparison {
+  candidate_id: string;
+  candidate_name: string;
+  rank: number;
+  final_score: number;
+  skills_score: number;
+  semantic_score: number;
+  experience_score: number;
+  reranker_score: number;
+  evidence_coverage_score: number;
+  missing_mandatory: string[];
+}
+
+export interface CopilotAskResponse {
+  intent: CopilotIntent;
+  engine_mode: EngineMode;
+  answer: string;
+  verified_facts: string[];
+  citations: CopilotCitation[];
+  score_comparisons: CopilotScoreComparison[];
+  privacy_notice: string;
+}
+
+export interface SessionSummary {
+  session_id: string;
+  role_title: string;
+  candidate_count: number;
+  created_at?: string | null;
+}
 
 export interface JDRequirement {
   skill: string;
@@ -68,7 +188,19 @@ export interface CandidateEvaluation {
   total_experience_years: number;
   experience_confidence: "High" | "Medium" | "Low";
   extracted_skills: string[];
+  claimed_skills?: string[];
+  sections?: Partial<Record<SectionType, string[]>>;
+  email?: string;
+  phone?: string;
+  location?: string;
+  profile_links?: { label: string; url: string }[];
+  project_links?: { title: string; url: string; label: string }[];
   counterfactual_deltas: CounterfactualDelta[];
+  status: PipelineStatus;
+  recruiter_notes: string;
+  decision_reason: string;
+  updated_at?: string | null;
+  review_history: ReviewHistoryItem[];
 }
 
 export interface ScreeningSessionResponse {

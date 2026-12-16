@@ -63,7 +63,8 @@ SECTION_HEADER_PATTERNS: List[Tuple[SectionType, re.Pattern[str]]] = [
         SectionType.experience,
         re.compile(
             r"^(?:work\s+experience|professional\s+experience|relevant\s+experience|"
-            r"employment(?:\s+history)?|career\s+history|work\s+history|experience)$",
+            r"employment(?:\s+history)?|career\s+history|work\s+history|"
+            r"internships?(?:\s*&\s*experience)?|experience)$",
             re.IGNORECASE,
         ),
     ),
@@ -84,10 +85,33 @@ SECTION_HEADER_PATTERNS: List[Tuple[SectionType, re.Pattern[str]]] = [
         ),
     ),
     (
+        SectionType.achievements,
+        re.compile(
+            r"^(?:achievements?|honors?(?:\s*&\s*awards?)?|awards?(?:\s*&\s*honors?)?|"
+            r"competitive\s+programming|accomplishments?)$",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        SectionType.leadership,
+        re.compile(
+            r"^(?:leadership(?:\s*&\s*activities)?|positions?\s+of\s+responsibility|"
+            r"extracurricular(?:\s+activities)?|activities|volunteering|volunteer)$",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        SectionType.certifications,
+        re.compile(
+            r"^(?:certifications?|licenses?(?:\s*&\s*certifications?)?|"
+            r"certifications?\s*&\s*courses?|courses?)$",
+            re.IGNORECASE,
+        ),
+    ),
+    (
         SectionType.other,
         re.compile(
-            r"^(?:certifications?|licenses?(?:\s*&\s*certifications?)?|awards?|"
-            r"honors?|publications?|languages?|interests?|volunteer(?:ing)?|references?)$",
+            r"^(?:publications?|languages?|interests?|references?)$",
             re.IGNORECASE,
         ),
     ),
@@ -110,6 +134,10 @@ DATE_RANGE_RE = re.compile(
 EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
 PHONE_RE = re.compile(r"(?:\+?\d[\d\s\-().]{7,}\d)")
 URL_RE = re.compile(r"(?:https?://|www\.|linkedin\.com|github\.com)", re.IGNORECASE)
+ANY_URL_RE = re.compile(
+    r"(?:https?://[^\s<>()\"']+|(?:github\.com|linkedin\.com|codeforces\.com|leetcode\.com)/[^\s<>()\"']+)",
+    re.IGNORECASE,
+)
 BULLET_PREFIX_RE = re.compile(r"^[\s•●▪◦‣\-*]+")
 
 
@@ -277,6 +305,88 @@ def _extract_skills_from_lines(lines: List[str]) -> List[str]:
     return skills
 
 
+def _classify_url_label(url: str) -> str:
+    lower = url.lower()
+    if "github.com" in lower:
+        return "GitHub"
+    if "linkedin.com" in lower:
+        return "LinkedIn"
+    if "codeforces.com" in lower:
+        return "Codeforces"
+    if "leetcode.com" in lower:
+        return "LeetCode"
+    if any(k in lower for k in ("vercel.app", "netlify.app", "github.io", "portfolio")):
+        return "Portfolio"
+    return "Link"
+
+
+def _normalize_url(raw_url: str) -> str:
+    cleaned = raw_url.rstrip(".,;:)")
+    if not cleaned.lower().startswith(("http://", "https://")):
+        return f"https://{cleaned}"
+    return cleaned
+
+
+def _extract_contact_and_links(
+    lines: List[str], sections: Dict[SectionType, List[str]]
+) -> Tuple[str, str, str, List[Dict[str, str]], List[Dict[str, str]]]:
+    email = ""
+    phone = ""
+    location = ""
+
+    for line in lines[:12]:
+        if not email:
+            em = EMAIL_RE.search(line)
+            if em:
+                email = em.group(0)
+        if not phone:
+            ph = PHONE_RE.search(line)
+            if ph:
+                phone = ph.group(0).strip()
+        if not location and "|" in line:
+            for part in line.split("|"):
+                p = part.strip()
+                if (
+                    p
+                    and not EMAIL_RE.search(p)
+                    and not PHONE_RE.search(p)
+                    and not ANY_URL_RE.search(p)
+                    and ("," in p or len(p.split()) <= 3)
+                ):
+                    location = p
+                    break
+
+    # Extract project_links from projects section
+    project_links: List[Dict[str, str]] = []
+    project_url_set = set()
+    last_title = ""
+    for line in sections.get(SectionType.projects, []):
+        cleaned = BULLET_PREFIX_RE.sub("", line).strip()
+        urls = [_normalize_url(u) for u in ANY_URL_RE.findall(line)]
+        if not urls and cleaned and not line.lstrip().startswith(("-", "•", "*")):
+            last_title = cleaned[:80]
+        for url in urls:
+            if url not in project_url_set:
+                project_url_set.add(url)
+                label = "GitHub" if "github.com" in url.lower() else "Live"
+                project_links.append(
+                    {"title": last_title or "Project", "url": url, "label": label}
+                )
+
+    # Extract profile_links from entire resume (excluding project-specific repo links if already in project_links)
+    profile_links: List[Dict[str, str]] = []
+    seen_urls = set()
+    for line in lines:
+        for raw_u in ANY_URL_RE.findall(line):
+            url = _normalize_url(raw_u)
+            if url in seen_urls or url in project_url_set:
+                continue
+            seen_urls.add(url)
+            profile_links.append({"label": _classify_url_label(url), "url": url})
+
+    return email, phone, location, profile_links, project_links
+
+
 def parse_resume_sections(
     candidate_id: str,
     file_name: str,
@@ -313,11 +423,19 @@ def parse_resume_sections(
         warnings.append("No dedicated Experience section detected.")
 
     extracted_skills = _extract_skills_from_lines(sections[SectionType.skills])
+    email, phone, location, profile_links, project_links = _extract_contact_and_links(
+        lines, sections
+    )
 
     return ParsedResume(
         candidate_id=candidate_id,
         file_name=file_name,
         candidate_name=candidate_name,
+        email=email,
+        phone=phone,
+        location=location,
+        profile_links=profile_links,
+        project_links=project_links,
         raw_text=raw_text,
         sections=sections,
         extracted_skills=extracted_skills,

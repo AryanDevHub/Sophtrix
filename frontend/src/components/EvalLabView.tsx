@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FlaskConical, Loader2, Play } from "lucide-react";
+import { FlaskConical, Info, Loader2, Play } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -32,7 +32,7 @@ export function EvalLabView() {
   };
 
   useEffect(() => {
-    runBench();
+    void runBench();
   }, []);
 
   const chartData =
@@ -40,7 +40,9 @@ export function EvalLabView() {
       name: s.strategy_name.replace("Baseline A ", "").replace("Baseline B ", ""),
       "Precision@3": Number((s.precision_at_3 * 100).toFixed(1)),
       "NDCG@5": Number((s.ndcg_at_5 * 100).toFixed(1)),
-      "Stuffer Rejection": Number(((1 - s.keyword_stuffer_trap_rate) * 100).toFixed(1)),
+      "Stuffer Rejection": Number(
+        ((1 - s.keyword_stuffer_trap_rate) * 100).toFixed(1)
+      ),
     })) || [];
 
   const candidateRows = data
@@ -53,20 +55,32 @@ export function EvalLabView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+      {/* Synthetic Benchmark Notice */}
+      <div className="flex items-start gap-2.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-200">
+        <Info className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
+        <span>
+          <strong>Synthetic Benchmark Mode (Offline Ground-Truth Dataset):</strong>{" "}
+          Metrics below evaluate the 15-resume synthetic benchmark in{" "}
+          <code className="font-mono text-cyan-300">datasets/synthetic_resumes/</code>{" "}
+          against <code className="font-mono text-cyan-300">ground_truth.json</code>. They are strictly separate from your live uploaded screening sessions.
+        </span>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1E293B] bg-[#111827] p-5">
         <div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <FlaskConical className="h-4 w-4 text-indigo-600" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+            <FlaskConical className="h-4 w-4 text-emerald-400" />
             Algorithm Evaluation Lab (15-Resume Synthetic Benchmark)
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Compares TF-IDF Keyword Cosine, Dense Embedding Only (bge-base-en-v1.5), and Sophtrix Hybrid Matrix against ground-truth relevance.
+          <p className="text-xs text-slate-400 mt-0.5">
+            Compares TF-IDF Keyword Cosine, Dense Embedding Only (bge-base-en-v1.5), and Sophtrix Hybrid Matrix against annotated ground-truth relevance.
           </p>
         </div>
         <button
+          type="button"
           onClick={runBench}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition"
         >
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -78,7 +92,7 @@ export function EvalLabView() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200">
           {error}
         </div>
       )}
@@ -86,44 +100,71 @@ export function EvalLabView() {
       {data && (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-4">
+            <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">
                 Retrieval & Anti-Stuffing Metrics (%)
               </h3>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#475569" }} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#475569" }} />
-                    <Tooltip />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 11, fill: "#CBD5E1" }}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      tick={{ fontSize: 11, fill: "#94A3B8" }}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "#090D16",
+                        borderColor: "#1E293B",
+                        color: "#F1F5F9",
+                        fontSize: "12px",
+                      }}
+                    />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="Precision@3" fill="#4f46e5" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="NDCG@5" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Stuffer Rejection" fill="#10b981" radius={[4, 4, 0, 0]} />
+                    <Bar
+                      dataKey="Precision@3"
+                      fill="#10B981"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="NDCG@5"
+                      fill="#06B6D4"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="Stuffer Rejection"
+                      fill="#A78BFA"
+                      radius={[4, 4, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5 space-y-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Strategy Comparison & Scoring Math
               </h3>
-              <div className="overflow-hidden rounded-lg border border-slate-200">
+              <div className="overflow-hidden rounded-lg border border-[#1E293B]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                  <thead className="bg-[#090D16] border-b border-[#1E293B] text-slate-400">
                     <tr>
                       <th className="px-3 py-2 font-medium">Strategy</th>
                       <th className="px-3 py-2 font-medium text-right">P@3</th>
                       <th className="px-3 py-2 font-medium text-right">NDCG@5</th>
-                      <th className="px-3 py-2 font-medium text-right">Stuffer Trap</th>
+                      <th className="px-3 py-2 font-medium text-right">
+                        Stuffer Trap
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono">
+                  <tbody className="divide-y divide-[#1E293B] font-mono text-slate-200">
                     {data.strategies.map((s) => (
                       <tr key={s.strategy_name}>
-                        <td className="px-3 py-2 font-sans font-medium text-slate-900">
+                        <td className="px-3 py-2 font-sans font-medium text-slate-100">
                           {s.strategy_name}
                         </td>
                         <td className="px-3 py-2 text-right">
@@ -141,49 +182,65 @@ export function EvalLabView() {
                 </table>
               </div>
 
-              <div className="rounded-lg bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 space-y-1.5">
-                <div className="font-semibold text-slate-800">
+              <div className="rounded-lg bg-[#090D16] border border-[#1E293B] p-3.5 text-xs text-slate-300 space-y-1.5">
+                <div className="font-semibold text-slate-100">
                   Sophtrix Hybrid Matrix Formula (100% Deterministic)
                 </div>
-                <p className="font-mono text-[11px] text-slate-700">
+                <p className="font-mono text-[11px] text-emerald-300">
                   Final = 0.45·Skills(Evidence) + 0.30·Semantic(BGE) + 0.15·Exp + 0.10·CrossEncoder
                 </p>
-                <p>
+                <p className="text-slate-400">
                   Skill claims without experience/project proof receive 0.6x credit, transferable stacks receive 0.45–0.70x credit, and overqualified candidates (≥ min years) are never penalized.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <div className="border-b border-slate-200 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Per-Candidate Rank Comparison
+          <div className="rounded-xl border border-[#1E293B] bg-[#111827] overflow-hidden">
+            <div className="border-b border-[#1E293B] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Synthetic Benchmark Per-Candidate Rank Comparison
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+                <thead className="bg-[#090D16] border-b border-[#1E293B] text-slate-400">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Candidate File</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Ground Truth Rel</th>
-                    <th className="px-4 py-2.5 font-medium text-right">TF-IDF Rank</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Dense Rank</th>
-                    <th className="px-4 py-2.5 font-medium text-right">Sophtrix Rank</th>
+                    <th className="px-4 py-2.5 font-medium text-right">
+                      Ground Truth Rel
+                    </th>
+                    <th className="px-4 py-2.5 font-medium text-right">
+                      TF-IDF Rank
+                    </th>
+                    <th className="px-4 py-2.5 font-medium text-right">
+                      Dense Rank
+                    </th>
+                    <th className="px-4 py-2.5 font-medium text-right">
+                      No-Reranker
+                    </th>
+                    <th className="px-4 py-2.5 font-medium text-right">
+                      Sophtrix Rank
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#1E293B]">
                   {candidateRows.map(([fname, ranks]) => (
-                    <tr key={fname} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-2.5 font-mono text-slate-800">{fname}</td>
-                      <td className="px-4 py-2.5 text-right font-mono">
+                    <tr key={fname} className="hover:bg-[#151E2E]/60">
+                      <td className="px-4 py-2.5 font-mono text-slate-200">
+                        {fname}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono text-slate-300">
                         {ranks["relevance"]}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-500">
+                      <td className="px-4 py-2.5 text-right font-mono text-slate-400">
                         #{ranks["Baseline A (TF-IDF)"]}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-500">
+                      <td className="px-4 py-2.5 text-right font-mono text-slate-400">
                         #{ranks["Baseline B (Dense Only)"]}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-semibold text-indigo-700">
+                      <td className="px-4 py-2.5 text-right font-mono text-slate-400">
+                        #{ranks["Sophtrix (No Reranker)"] ?? "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono font-semibold text-emerald-400">
                         #{ranks["Sophtrix Hybrid Matrix"]}
                       </td>
                     </tr>

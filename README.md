@@ -22,6 +22,8 @@ Sophtrix solves this by decoupling **structured evidence verification**, **seman
 - **Interactive What-If & Counterfactual Simulator:** Re-ranks candidates instantaneously from SQLite-cached component scores when recruiters adjust weight sliders, toggle JD skills (`Mandatory` / `Preferred` / `Off`), or inspect missing-skill counterfactuals (`+X.X pts` and new rank).
 - **Blind Screening Toggle:** One-click masking of candidate names, filenames, and personal identifiers (`Candidate #01`, `Candidate #02`...) across the entire UI.
 - **Human-in-the-Loop Experience Verification:** Surfaces `parse_warnings` for date anomalies or low-text PDFs and lets recruiters override extracted experience years with instant score recalculation.
+- **Evidence-to-Action Traceability:** Full auditable workflow from `Resume Evidence` → `Hybrid Matrix Score` → `Session-Scoped Shortlist & Audit History` (`candidate_applications` + `review_history`) → `Draft-First .ics Scheduling` (`interview_schedules`, RFC 5545 `.ics`) → `Ask Sophtrix` Citation-Verified Copilot.
+- **Prompt-Injection Safeguards & 3-Tier Offline Fallback:** Neutralizes instruction-like directives inside resumes, wraps candidate snippets in `<untrusted_resume_evidence>` delimiters, enforces `blind_mode` masking before any external LLM call, validates every citation post-generation, and falls back cleanly (`Optional Gemini/Groq` → `BAAI/bge-base-en-v1.5` → `BM25/Keyword Deterministic Templates`).
 
 ---
 
@@ -80,10 +82,15 @@ For each JD requirement $i$ with importance weight $u_i \in \{2.0 \text{ (Mandat
 
 $$S_{\text{skills}} = 100 \cdot \frac{\sum_i u_i \cdot m_i}{\sum_i u_i}$$
 
-### Semantic Calibration ($S_{\text{semantic}}$)
-Raw cosine similarity $c \in [-1, 1]$ between L2-normalized `BAAI/bge-base-en-v1.5` embeddings (JD responsibilities vs. candidate `experience` + `projects`) is mapped onto $[0, 100]$ via a strictly monotonic rescaled logistic curve ($\sigma(x) = \frac{1}{1+e^{-x}}$, $k=8.0$, $x_0=0.50$):
+### Semantic Calibration ($S_{\text{semantic}}$) & Bi-Encoder vs. Cross-Encoder Separation
+- **Bi-Encoder (`BAAI/bge-base-en-v1.5`) vs. Cross-Encoder (`ms-marco-MiniLM-L-6-v2`):** The bi-encoder embeds JD responsibilities and candidate `Experience + Projects` independently in $O(N)$ time, while the optional cross-encoder performs pairwise self-attention over `(JD, candidate)` summaries (`reranker=0.0` disables it cleanly for ablation).
+- **Logistic Calibration Rationale:** Raw cosine similarities for resume–JD pairs typically cluster in `[0.25, 0.85]`. Mapping $c \in [-1, 1]$ through a strictly monotonic rescaled logistic curve ($\sigma(x) = \frac{1}{1+e^{-x}}$, $k=8.0$, $x_0=0.50$) spreads scores meaningfully across `[0, 100]` without distorting rank order:
 
 $$S_{\text{semantic}} = \begin{cases} 0.0 & \text{if } c \le 0 \\ 100.0 & \text{if } c \ge 1 \\ 100 \cdot \frac{\sigma(k(c - x_0)) - \sigma(k(0 - x_0))}{\sigma(k(1 - x_0)) - \sigma(k(0 - x_0))} & \text{otherwise} \end{cases}$$
+
+### Claimed vs. JD Required Evidence Coverage
+- **Claimed Evidence Coverage (`0–100%`):** Percentage of a candidate's own listed skills in `Skills` that are backed by at least one `Experience` or `Projects` bullet (flags `< 40%` as *Low Evidence Coverage (Verification Required)*).
+- **JD Required Skill Coverage (`X/Y Proven`):** Number of mandatory JD requirements (`weight = 2.0`) demonstrated (`1.0x`) in `Experience` or `Projects`, surfaced independently on every card (`All Mandatory Met` vs. `X Mandatory Missing`).
 
 ### Experience Alignment ($S_{\text{exp}}$)
 Overqualified candidates ($Y_{\text{cand}} \ge Y_{\text{min}}$) are **never** penalized:

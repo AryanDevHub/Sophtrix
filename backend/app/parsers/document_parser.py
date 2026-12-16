@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import List, Tuple, Union
 
 import docx
-import fitz  # PyMuPDF
+import pymupdf as fitz
 
 LOW_TEXT_CHAR_THRESHOLD = 50
 LOW_TEXT_CHARS_PER_PAGE = 30
@@ -21,16 +21,74 @@ def _clean_text(raw_text: str) -> str:
     return cleaned.strip()
 
 
+def _extract_page_blocks_column_aware(page: fitz.Page) -> str:
+    """Extract text blocks ordered top-to-bottom within left/right columns when split."""
+    raw_blocks = page.get_text("blocks")
+    text_blocks = [
+        (float(b[0]), float(b[1]), float(b[2]), float(b[3]), str(b[4]).strip())
+        for b in raw_blocks
+        if len(b) >= 7 and int(b[6]) == 0 and str(b[4]).strip()
+    ]
+    if not text_blocks:
+        return ""
+
+    page_width = float(page.rect.width) if page.rect else 612.0
+    left_threshold = page_width * 0.45
+    right_threshold = page_width * 0.56
+
+    full_width: List[Tuple[float, float, float, float, str]] = []
+    left_col: List[Tuple[float, float, float, float, str]] = []
+    right_col: List[Tuple[float, float, float, float, str]] = []
+
+    for blk in text_blocks:
+        x0, _, x1, _, _ = blk
+        if x0 < left_threshold and x1 > right_threshold:
+            full_width.append(blk)
+        elif x0 < left_threshold:
+            left_col.append(blk)
+        else:
+            right_col.append(blk)
+
+    # Only treat as two-column layout when both columns have meaningful blocks
+    if len(left_col) >= 2 and len(right_col) >= 2:
+        col_top_y = min(
+            min(b[1] for b in left_col),
+            min(b[1] for b in right_col),
+        )
+        top_full = sorted(
+            [b for b in full_width if b[1] < col_top_y], key=lambda b: (b[1], b[0])
+        )
+        bottom_full = sorted(
+            [b for b in full_width if b[1] >= col_top_y], key=lambda b: (b[1], b[0])
+        )
+        left_sorted = sorted(left_col, key=lambda b: (b[1], b[0]))
+        right_sorted = sorted(right_col, key=lambda b: (b[1], b[0]))
+        ordered = top_full + left_sorted + right_sorted + bottom_full
+    else:
+        ordered = sorted(text_blocks, key=lambda b: (round(b[1], 1), b[0]))
+
+    return "\n".join(blk[4] for blk in ordered)
+
+
 def _extract_pdf(path: Path) -> Tuple[str, List[str]]:
     warnings: List[str] = []
     pages_text: List[str] = []
+    embedded_uris: List[str] = []
 
     with fitz.open(str(path)) as doc:
         page_count = len(doc)
         for page in doc:
-            pages_text.append(page.get_text("text"))
+            pages_text.append(_extract_page_blocks_column_aware(page))
+            for link in page.get_links():
+                uri = str(link.get("uri") or "").strip()
+                if uri and uri.startswith(("http://", "https://")) and uri not in embedded_uris:
+                    embedded_uris.append(uri)
 
     cleaned = _clean_text("\n".join(pages_text))
+    missing_uris = [u for u in embedded_uris if u not in cleaned]
+    if missing_uris:
+        cleaned = (cleaned + "\n\n" + "\n".join(missing_uris)).strip()
+
     if page_count == 0:
         warnings.append("PDF contains zero pages.")
     elif len(cleaned) < LOW_TEXT_CHAR_THRESHOLD or (

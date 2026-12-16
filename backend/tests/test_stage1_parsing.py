@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import docx
-import fitz
+import pymupdf as fitz
 import pytest
 
 # Ensure backend/ is on sys.path so `app.*` imports resolve when running from repo root
@@ -51,6 +51,44 @@ def test_pdf_extraction_and_low_text_warning(tmp_path: Path) -> None:
     low_text, low_warnings = extract_text_from_file(scanned_pdf)
     assert low_text == ""
     assert any("Low text content" in w for w in low_warnings)
+
+
+def test_two_column_pdf_extraction_no_interleaving(tmp_path: Path) -> None:
+    two_col_pdf = tmp_path / "two_col.pdf"
+    doc = fitz.open()
+    page = doc.new_page(width=612, height=792)
+
+    # Full-width header
+    page.insert_text((72, 60), "Riya Kapoor")
+    # Left column (x=54..240)
+    page.insert_text((54, 120), "Skills")
+    page.insert_text((54, 145), "Python, FastAPI, PostgreSQL")
+    page.insert_text((54, 180), "Education")
+    page.insert_text((54, 205), "B.Tech CS, 2018 - 2022")
+
+    # Right column (x=330..560) at overlapping y coordinates
+    page.insert_text((330, 120), "Experience")
+    page.insert_text((330, 145), "Backend Engineer, CloudNine")
+    page.insert_text((330, 180), "Jan 2022 - Jan 2025")
+    page.insert_text((330, 205), "Built FastAPI microservices.")
+
+    doc.save(str(two_col_pdf))
+    doc.close()
+
+    text, warnings = extract_text_from_file(two_col_pdf)
+    assert warnings == []
+
+    # Left column must appear completely before Right column (no y-interleaving)
+    skills_idx = text.index("Skills")
+    edu_idx = text.index("B.Tech CS")
+    exp_idx = text.index("Experience")
+    built_idx = text.index("Built FastAPI microservices.")
+    assert skills_idx < edu_idx < exp_idx < built_idx
+
+    parsed = parse_resume_sections("cand-2col", "two_col.pdf", text)
+    assert parsed.candidate_name == "Riya Kapoor"
+    assert "Python" in parsed.extracted_skills
+    assert any("Built FastAPI microservices." in s for s in parsed.sections[SectionType.experience])
 
 
 def test_docx_extraction_paragraphs_and_tables(tmp_path: Path) -> None:

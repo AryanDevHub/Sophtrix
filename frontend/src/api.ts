@@ -1,9 +1,16 @@
 import type {
   BenchmarkResponse,
+  CopilotAskResponse,
+  InterviewConfirmResponse,
+  InterviewDraftResponse,
+  InterviewScheduleInput,
   JDAnalyzeResponse,
   ParsedJD,
+  PipelineStatus,
+  PipelineStatusResponse,
   ScoringWeights,
   ScreeningSessionResponse,
+  SessionSummary,
   SkillToggleMode,
 } from "./types";
 
@@ -82,4 +89,94 @@ export async function fetchLatestSession(): Promise<ScreeningSessionResponse | n
   if (!res.ok) return null;
   const data = await res.json();
   return data as ScreeningSessionResponse | null;
+}
+
+export async function fetchSessions(): Promise<SessionSummary[]> {
+  const res = await fetch(`${API_BASE}/sessions`);
+  if (!res.ok) return [];
+  const data = (await res.json()) as { sessions?: SessionSummary[] };
+  return data.sessions ?? [];
+}
+
+export async function updateCandidateStatus(
+  sessionId: string,
+  candidateId: string,
+  payload: {
+    status: PipelineStatus;
+    recruiter_notes?: string;
+    decision_reason?: string;
+    reviewer?: string;
+  }
+): Promise<PipelineStatusResponse> {
+  const res = await fetch(
+    `${API_BASE}/screen/${sessionId}/candidates/${encodeURIComponent(
+      candidateId
+    )}/status`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  return handleJson<PipelineStatusResponse>(res);
+}
+
+export function getExportShortlistUrl(
+  sessionId: string,
+  blind: boolean
+): string {
+  return `${API_BASE}/screen/${sessionId}/export-shortlist?blind=${blind}`;
+}
+
+export async function draftInterviewInvite(
+  sessionId: string,
+  candidateId: string,
+  blind: boolean
+): Promise<InterviewDraftResponse> {
+  const res = await fetch(
+    `${API_BASE}/screen/${sessionId}/candidates/${encodeURIComponent(
+      candidateId
+    )}/invite/draft?blind=${blind}`,
+    { method: "POST" }
+  );
+  return handleJson<InterviewDraftResponse>(res);
+}
+
+export async function confirmInterviewInvite(
+  sessionId: string,
+  candidateId: string,
+  payload: InterviewScheduleInput & {
+    email_subject?: string;
+    email_body?: string;
+    reviewer?: string;
+  }
+): Promise<InterviewConfirmResponse> {
+  const res = await fetch(
+    `${API_BASE}/screen/${sessionId}/candidates/${encodeURIComponent(
+      candidateId
+    )}/invite/confirm`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  return handleJson<InterviewConfirmResponse>(res);
+}
+
+export async function askSophtrixCopilot(
+  sessionId: string,
+  payload: {
+    question: string;
+    blind_mode: boolean;
+    weights?: ScoringWeights;
+    skill_overrides?: Record<string, SkillToggleMode>;
+  }
+): Promise<CopilotAskResponse> {
+  const res = await fetch(`${API_BASE}/screen/${sessionId}/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<CopilotAskResponse>(res);
 }

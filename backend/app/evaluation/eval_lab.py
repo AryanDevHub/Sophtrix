@@ -202,6 +202,26 @@ def run_evaluation(
             )
         )
 
+    no_rerank_weights = ScoringWeights(
+        skills=active_weights.skills,
+        semantic=active_weights.semantic,
+        experience=active_weights.experience,
+        reranker=0.0,
+    )
+    no_rerank_breakdowns = rank_candidates(cached_candidates, weights=no_rerank_weights)
+    no_rerank_ranked = [b.file_name for b in no_rerank_breakdowns]
+    no_rerank_scores = {
+        b.file_name: round(b.final_score, 4) for b in no_rerank_breakdowns
+    }
+    no_rerank_metrics = StrategyMetrics(
+        strategy_name="Sophtrix (No Reranker)",
+        precision_at_3=_precision_at_k(no_rerank_ranked, rel_map, 3),
+        ndcg_at_5=_ndcg_at_k(no_rerank_ranked, rel_map, 5),
+        keyword_stuffer_trap_rate=_stuffer_trap_rate(no_rerank_ranked, 3),
+        ranked_files=no_rerank_ranked,
+        scores=no_rerank_scores,
+    )
+
     hybrid_breakdowns = rank_candidates(cached_candidates, weights=active_weights)
     hybrid_ranked = [b.file_name for b in hybrid_breakdowns]
     hybrid_scores = {b.file_name: round(b.final_score, 4) for b in hybrid_breakdowns}
@@ -221,11 +241,12 @@ def run_evaluation(
             "relevance": rel_map.get(name, 0),
             baseline_a.strategy_name: tfidf_ranked.index(name) + 1,
             baseline_b.strategy_name: dense_ranked.index(name) + 1,
+            no_rerank_metrics.strategy_name: no_rerank_ranked.index(name) + 1,
             sophtrix_metrics.strategy_name: hybrid_ranked.index(name) + 1,
         }
 
     return EvaluationReport(
-        strategies=[baseline_a, baseline_b, sophtrix_metrics],
+        strategies=[baseline_a, baseline_b, no_rerank_metrics, sophtrix_metrics],
         per_candidate_ranks=per_candidate_ranks,
     )
 
@@ -242,9 +263,9 @@ def print_evaluation_report(report: EvaluationReport) -> None:
 
     print("\n=== PER-CANDIDATE RANK COMPARISON ===")
     print(
-        f"{'Candidate File':<42} | {'Rel':>3} | {'TF-IDF':>6} | {'Dense':>5} | {'Sophtrix':>8}"
+        f"{'Candidate File':<42} | {'Rel':>3} | {'TF-IDF':>6} | {'Dense':>5} | {'NoRerank':>8} | {'Sophtrix':>8}"
     )
-    print("-" * 76)
+    print("-" * 87)
     sorted_items = sorted(
         report.per_candidate_ranks.items(),
         key=lambda kv: kv[1]["Sophtrix Hybrid Matrix"],
@@ -254,6 +275,7 @@ def print_evaluation_report(report: EvaluationReport) -> None:
             f"{fname:<42} | {ranks['relevance']:>3} | "
             f"{ranks['Baseline A (TF-IDF)']:>6} | "
             f"{ranks['Baseline B (Dense Only)']:>5} | "
+            f"{ranks['Sophtrix (No Reranker)']:>8} | "
             f"{ranks['Sophtrix Hybrid Matrix']:>8}"
         )
 

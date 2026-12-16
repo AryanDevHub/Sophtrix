@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import math
+import os
 import threading
 from dataclasses import dataclass
 from typing import Any, List, Optional, Sequence
 
 import numpy as np
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 from app.models.schemas import ParsedJD, ParsedResume, SectionType
 
