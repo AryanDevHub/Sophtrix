@@ -5,16 +5,16 @@ interface ScoreRingProps {
 }
 
 function getRingColor(score: number): string {
-  if (score >= 80) return "#10B981"; // Emerald
-  if (score >= 60) return "#06B6D4"; // Cyan
-  if (score >= 40) return "#F59E0B"; // Amber
-  return "#F43F5E"; // Rose
+  if (score >= 80) return "#34D399"; // Emerald
+  if (score >= 60) return "#38BDF8"; // Cyan
+  if (score >= 40) return "#FBBF24"; // Amber
+  return "#FB7185"; // Rose
 }
 
 export function ScoreRing({
   score,
   size = 58,
-  strokeWidth = 4.5,
+  strokeWidth = 5,
 }: ScoreRingProps) {
   const clamped = Math.max(0, Math.min(100, score));
   const radius = (size - strokeWidth) / 2;
@@ -33,7 +33,8 @@ export function ScoreRing({
           cy={size / 2}
           r={radius}
           fill="transparent"
-          stroke="#1E293B"
+          stroke="currentColor"
+          className="text-slate-300/60 dark:text-white/10"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -49,7 +50,7 @@ export function ScoreRing({
           className="transition-all duration-300"
         />
       </svg>
-      <span className="absolute font-mono text-xs font-semibold text-slate-100">
+      <span className="absolute font-mono text-xs font-bold text-[var(--text-primary)]">
         {clamped.toFixed(0)}%
       </span>
     </div>

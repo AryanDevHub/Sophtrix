@@ -37,7 +37,7 @@ export function CandidateAvatar({
   if (blindMode) {
     return (
       <div
-        className={`${sizeClass} shrink-0 rounded-full border border-[#334155] bg-[#1E293B] flex items-center justify-center font-mono font-semibold text-slate-200 select-none`}
+        className={`${sizeClass} shrink-0 rounded-full border border-violet-400/30 bg-violet-500/15 flex items-center justify-center font-mono font-semibold text-violet-800 dark:text-violet-200 select-none`}
         title="Blind Screening Active"
       >
         {anonymousShortId}
@@ -49,7 +49,7 @@ export function CandidateAvatar({
     <img
       src={dataUri}
       alt={displayName}
-      className={`${sizeClass} shrink-0 rounded-full border border-[#1E293B] bg-[#090D16] object-cover`}
+      className={`${sizeClass} shrink-0 rounded-full border border-white/60 dark:border-white/15 shadow-sm object-cover`}
     />
   );
 }

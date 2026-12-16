@@ -67,35 +67,35 @@ interface CandidateDrawerProps {
 }
 
 type DrawerTab =
+  | "executive"
+  | "skills"
   | "resume"
-  | "evidence"
-  | "matrix"
+  | "experience"
   | "stability"
-  | "interview"
-  | "decision";
+  | "advanced";
 
 function strengthMeta(item: ResumeEvidenceItem) {
   if (item.score >= 0.99) {
     return {
       label: "Demonstrated (1.0x)",
-      cls: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+      cls: "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
     };
   }
   if (item.transfer_note) {
     return {
       label: `Transferable (${item.score.toFixed(2)}x)`,
-      cls: "border-cyan-500/30 bg-cyan-500/10 text-cyan-300",
+      cls: "border-cyan-500/35 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
     };
   }
   if (item.score >= 0.59) {
     return {
       label: "Skills-Only (0.6x)",
-      cls: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+      cls: "border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300",
     };
   }
   return {
     label: "Missing (0.0x)",
-    cls: "border-rose-500/30 bg-rose-500/10 text-rose-300",
+    cls: "border-rose-500/35 bg-rose-500/15 text-rose-700 dark:text-rose-300",
   };
 }
 
@@ -103,10 +103,7 @@ function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function highlightMatchedSkills(
-  text: string,
-  skills: string[]
-): ReactNode {
+function highlightMatchedSkills(text: string, skills: string[]): ReactNode {
   if (!skills.length || !text) return text;
   const sorted = [...skills]
     .filter((s) => s.trim().length >= 2)
@@ -125,7 +122,7 @@ function highlightMatchedSkills(
     skillSet.has(part.toLowerCase()) ? (
       <mark
         key={idx}
-        className="rounded bg-emerald-500/20 px-1 py-0.5 text-emerald-300 font-medium"
+        className="rounded bg-emerald-500/20 px-1 py-0.5 text-emerald-700 dark:text-emerald-300 font-semibold"
       >
         {part}
       </mark>
@@ -146,7 +143,7 @@ export function CandidateDrawer({
   onSaveDecision,
   onPrepareSchedule,
 }: CandidateDrawerProps) {
-  const [activeTab, setActiveTab] = useState<DrawerTab>("resume");
+  const [activeTab, setActiveTab] = useState<DrawerTab>("executive");
   const [editedYears, setEditedYears] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [decisionStatus, setDecisionStatus] =
@@ -157,13 +154,22 @@ export function CandidateDrawer({
 
   useEffect(() => {
     if (candidate) {
-      setActiveTab("resume");
+      setActiveTab("executive");
       setEditedYears(String(candidate.total_experience_years));
       setDecisionStatus(candidate.status || "unreviewed");
       setDecisionReason(candidate.decision_reason || "");
       setRecruiterNotes(candidate.recruiter_notes || "");
     }
   }, [candidate?.candidate_id]);
+
+  useEffect(() => {
+    if (!candidate) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [candidate, onClose]);
 
   const verifiedSkillSet = useMemo(() => {
     const set = new Set<string>();
@@ -299,19 +305,24 @@ export function CandidateDrawer({
   };
 
   const tabs: { id: DrawerTab; label: string }[] = [
-    { id: "resume", label: "Resume & Evidence" },
-    { id: "evidence", label: "Evidence Graph" },
-    { id: "matrix", label: "Score Matrix" },
-    { id: "stability", label: "Stability & Simulator" },
-    { id: "interview", label: "Interview Guide" },
-    { id: "decision", label: "Decision & Audit Trail" },
+    { id: "executive", label: "Executive Summary" },
+    { id: "skills", label: "Skills & Requirements" },
+    { id: "resume", label: "Evidence & Resume" },
+    { id: "experience", label: "Experience Analysis" },
+    { id: "stability", label: "Ranking Stability" },
+    { id: "advanced", label: "Advanced Scoring" },
   ];
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end bg-black/65 backdrop-blur-[2px]">
-      <div className="flex h-full w-full max-w-6xl flex-col border-l border-[#1E293B] bg-[#090D16] text-slate-100 shadow-2xl">
-        {/* Zone 1: Header Strip */}
-        <div className="border-b border-[#1E293B] bg-[#111827] px-6 py-4 space-y-3">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Candidate Intelligence Dossier: ${displayName}`}
+      className="fixed inset-0 z-40 flex justify-end bg-slate-950/40 backdrop-blur-sm"
+    >
+      <div className="flex h-full w-full max-w-6xl flex-col glass-panel-strong border-l border-[var(--border-glass)] shadow-2xl animate-fade-slide">
+        {/* Header Strip */}
+        <div className="border-b border-[var(--border-subtle)] px-6 py-4 space-y-3">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
               <CandidateAvatar
@@ -323,18 +334,30 @@ export function CandidateDrawer({
               />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex h-6 items-center rounded-md border border-[#1E293B] bg-[#090D16] px-2 font-mono text-xs font-semibold text-slate-100">
+                  <span className="inline-flex h-6 items-center rounded-lg glass-subtle px-2 font-mono text-xs font-bold text-[var(--text-primary)]">
                     #{candidate.rank}
                   </span>
-                  <h2 className="truncate text-lg font-semibold text-slate-100">
+                  <h2 className="truncate text-lg font-bold text-[var(--text-primary)]">
                     {displayName}
                   </h2>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                      decisionMetrics.assessmentLabel === "Strong Match"
+                        ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : decisionMetrics.assessmentLabel === "Transferable Fit"
+                        ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300"
+                        : "border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                    }`}
+                  >
+                    {decisionMetrics.assessmentLabel}
+                  </span>
                 </div>
-                <p className="mt-1 font-mono text-xs text-slate-400">
+                <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">
                   {blindMode
                     ? "Identity Masked (Blind Screening Active)"
                     : candidate.file_name}{" "}
-                  • {candidate.experience_confidence} date confidence
+                  • {decisionMetrics.experienceStatus} •{" "}
+                  {candidate.experience_confidence} confidence
                 </p>
               </div>
             </div>
@@ -343,78 +366,60 @@ export function CandidateDrawer({
               <ScoreRing score={candidate.final_score} size={58} />
               <button
                 type="button"
+                aria-label="Close candidate dossier"
                 onClick={onClose}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-[#1E293B] hover:text-slate-100"
+                className="rounded-xl p-2 glass-subtle text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-medium ${
+                className={`rounded-xl border px-2.5 py-1 font-mono text-[11px] font-semibold ${
                   lowCoverage
-                    ? "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                    : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                    ? "border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                    : "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                 }`}
               >
-                Evidence Coverage: {candidate.evidence_coverage_score.toFixed(0)}%
+                Claimed Coverage: {candidate.evidence_coverage_score.toFixed(0)}%
                 {lowCoverage
                   ? " — Low Evidence Coverage (Verification Required)"
                   : ""}
               </span>
-              <span className="rounded-md border border-[#1E293B] bg-[#090D16] px-2.5 py-1 text-[11px] font-medium text-slate-300">
+              <span className="rounded-xl glass-subtle px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)]">
+                Required: {decisionMetrics.mandatoryDemonstrated}/
+                {decisionMetrics.mandatoryTotal} Proven
+              </span>
+              <span className="rounded-xl glass-subtle px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)]">
                 {candidate.stability_label}
               </span>
             </div>
 
-            {/* Inline Experience Override + Schedule */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-slate-400">Exp Years:</span>
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                value={editedYears}
-                onChange={(e) => setEditedYears(e.target.value)}
-                className="w-20 rounded-md border border-[#1E293B] bg-[#090D16] px-2 py-1 font-mono text-xs text-slate-100 focus:border-emerald-500/60 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleRecalc}
-                disabled={saving}
-                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
-              >
-                <RefreshCw
-                  className={`h-3 w-3 ${saving ? "animate-spin" : ""}`}
-                />
-                Recalculate Score
-              </button>
-              <button
-                type="button"
-                onClick={() => onPrepareSchedule(candidate.candidate_id)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25"
-              >
-                <CalendarPlus className="h-3.5 w-3.5" />
-                Prepare & Schedule Interview
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => onPrepareSchedule(candidate.candidate_id)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md shadow-violet-500/20 hover:brightness-105 transition"
+            >
+              <CalendarPlus className="h-3.5 w-3.5" />
+              Prepare &amp; Schedule Interview
+            </button>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex border-b border-[#1E293B] bg-[#0D1320] px-6 gap-1 overflow-x-auto">
+        {/* 6 Logical Section Tabs */}
+        <div className="flex border-b border-[var(--border-subtle)] px-6 gap-1 overflow-x-auto">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-medium transition ${
+              className={`whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-semibold transition ${
                 activeTab === tab.id
-                  ? "border-emerald-400 text-emerald-300"
-                  : "border-transparent text-slate-400 hover:text-slate-200"
+                  ? "border-violet-600 dark:border-violet-400 text-violet-700 dark:text-violet-300"
+                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               }`}
             >
               {tab.label}
@@ -422,134 +427,372 @@ export function CandidateDrawer({
           ))}
         </div>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {activeTab === "resume" && (
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {/* 1. EXECUTIVE SUMMARY */}
+          {activeTab === "executive" && (
             <div className="space-y-6">
-              {/* Recruiter Decision Summary Card */}
-              <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E293B] pb-3.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span
-                      className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
-                        decisionMetrics.assessmentLabel === "Strong Match"
-                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                          : decisionMetrics.assessmentLabel === "Transferable Fit"
-                          ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
-                          : "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                      }`}
-                    >
-                      {decisionMetrics.assessmentLabel}
-                    </span>
-                    <span className="font-mono text-sm font-bold text-slate-100">
-                      {candidate.final_score.toFixed(1)}% Overall Match
-                    </span>
+              {/* Top Executive Metrics Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="rounded-2xl glass-subtle p-3.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Required Skills
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-300">
-                    <span>
-                      Required:{" "}
-                      <strong className="text-emerald-300">
-                        {decisionMetrics.mandatoryDemonstrated}/
-                        {decisionMetrics.mandatoryTotal}
-                      </strong>{" "}
-                      demonstrated
-                    </span>
-                    {decisionMetrics.preferredTotal > 0 && (
-                      <span>
-                        Preferred:{" "}
-                        <strong className="text-cyan-300">
-                          {decisionMetrics.preferredDemonstrated}/
-                          {decisionMetrics.preferredTotal}
-                        </strong>{" "}
-                        demonstrated
-                      </span>
-                    )}
-                    <span>{decisionMetrics.experienceStatus}</span>
-                    <span>
-                      Claimed Coverage:{" "}
-                      <strong>{candidate.evidence_coverage_score.toFixed(0)}%</strong>
-                    </span>
+                  <div className="mt-1 font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                    {decisionMetrics.mandatoryDemonstrated}/
+                    {decisionMetrics.mandatoryTotal} Proven
                   </div>
                 </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
-                      Why This Candidate Matches
-                    </div>
-                    {strengths.length > 0 ? (
-                      <ul className="list-disc pl-4 space-y-1 text-slate-300">
-                        {strengths.slice(0, 4).map((s) => (
-                          <li key={s.requirement}>
-                            <strong className="text-slate-100">
-                              {s.requirement}
-                            </strong>{" "}
-                            ({s.section}):{" "}
-                            <span className="italic text-slate-400">
-                              “{s.snippet}”
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-slate-500">
-                        No verified demonstrated or transferable snippets found.
-                      </p>
-                    )}
+                <div className="rounded-2xl glass-subtle p-3.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Preferred Skills
                   </div>
-
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
-                      Requires Verification
-                    </div>
-                    {verificationItems.length > 0 ? (
-                      <ul className="list-disc pl-4 space-y-1 text-amber-200/90">
-                        {verificationItems.map((v, i) => (
-                          <li key={i}>{v}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-emerald-300/80">
-                        No missing mandatory requirements, low-coverage flags, or date anomalies.
-                      </p>
-                    )}
+                  <div className="mt-1 font-mono text-lg font-bold text-cyan-600 dark:text-cyan-400">
+                    {decisionMetrics.preferredTotal > 0
+                      ? `${decisionMetrics.preferredDemonstrated}/${decisionMetrics.preferredTotal} Proven`
+                      : "None in JD"}
+                  </div>
+                </div>
+                <div className="rounded-2xl glass-subtle p-3.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Experience Status
+                  </div>
+                  <div className="mt-1 text-xs font-bold text-[var(--text-primary)]">
+                    {decisionMetrics.experienceStatus}
+                  </div>
+                </div>
+                <div className="rounded-2xl glass-subtle p-3.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    Claimed Coverage
+                  </div>
+                  <div className="mt-1 font-mono text-lg font-bold text-[var(--text-primary)]">
+                    {candidate.evidence_coverage_score.toFixed(0)}%
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left Column (60% -> 7/12): Structured Parsed Resume Sheet */}
-              <div className="lg:col-span-7 rounded-xl border border-[#1E293B] bg-[#0D1320] p-6 space-y-5 shadow-inner">
-                {/* Resume Sheet Header */}
-                <div className="border-b border-[#1E293B] pb-4 space-y-2.5">
+              {/* Why This Candidate Matches + Requires Verification */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="rounded-2xl glass-subtle p-5 space-y-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    <Sparkles className="h-4 w-4" />
+                    Why This Candidate Matches
+                  </div>
+                  {strengths.length > 0 ? (
+                    <ul className="space-y-2.5 text-xs">
+                      {strengths.slice(0, 4).map((s) => (
+                        <li
+                          key={s.requirement}
+                          className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 space-y-1"
+                        >
+                          <div className="flex items-center justify-between font-semibold text-[var(--text-primary)]">
+                            <span>{s.requirement}</span>
+                            <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-300">
+                              {s.score >= 0.99
+                                ? `Demonstrated • ${s.section}`
+                                : `Transferable (${s.score.toFixed(2)}x)`}
+                            </span>
+                          </div>
+                          {s.snippet && (
+                            <p className="italic text-[var(--text-secondary)]">
+                              “{s.snippet}”
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      No verified demonstrated or transferable snippets found.
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-2xl glass-subtle p-5 space-y-3">
+                  <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                    <ShieldAlert className="h-4 w-4" />
+                    Requires Verification
+                  </div>
+                  {verificationItems.length > 0 ? (
+                    <ul className="space-y-2 text-xs">
+                      {verificationItems.map((v, i) => (
+                        <li
+                          key={i}
+                          className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-amber-900 dark:text-amber-200"
+                        >
+                          {v}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-800 dark:text-emerald-300">
+                      No missing mandatory requirements, low-coverage flags, or date anomalies.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Recruiter Decision & Audit Trail */}
+              <div className="rounded-2xl glass-subtle p-5 space-y-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                  Recruiter Decision &amp; Audit Trail (Session-Scoped)
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-medium text-[var(--text-muted)]">
+                      Pipeline Status
+                    </label>
+                    <select
+                      value={decisionStatus}
+                      onChange={(e) =>
+                        setDecisionStatus(e.target.value as PipelineStatus)
+                      }
+                      className="w-full rounded-xl glass-subtle px-3 py-2 text-xs font-medium text-[var(--text-primary)] focus:outline-none"
+                    >
+                      <option
+                        value="unreviewed"
+                        className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        Unreviewed
+                      </option>
+                      <option
+                        value="shortlisted"
+                        className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        Shortlisted
+                      </option>
+                      <option
+                        value="interview_scheduled"
+                        className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        Interview Scheduled
+                      </option>
+                      <option
+                        value="on_hold"
+                        className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        On Hold
+                      </option>
+                      <option
+                        value="rejected"
+                        className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        Rejected
+                      </option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-[11px] font-medium text-[var(--text-muted)]">
+                      Decision Reason
+                    </label>
+                    <input
+                      type="text"
+                      value={decisionReason}
+                      onChange={(e) => setDecisionReason(e.target.value)}
+                      placeholder="e.g., Strong FastAPI + PostgreSQL production evidence"
+                      className="w-full rounded-xl glass-subtle px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-medium text-[var(--text-muted)]">
+                    Recruiter Notes
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={recruiterNotes}
+                    onChange={(e) => setRecruiterNotes(e.target.value)}
+                    placeholder="Record screening observations or verification notes..."
+                    className="w-full rounded-xl glass-subtle px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    {candidate.review_history.length} audit entry/entries logged
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSaveDecisionClick}
+                    disabled={savingDecision}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-400 disabled:opacity-50 transition"
+                  >
+                    {savingDecision && (
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                    )}
+                    Save Decision &amp; Log Audit
+                  </button>
+                </div>
+
+                {candidate.review_history.length > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t border-[var(--border-subtle)]">
+                    {[...candidate.review_history]
+                      .reverse()
+                      .slice(0, 5)
+                      .map((entry, idx) => (
+                        <div
+                          key={entry.id ?? idx}
+                          className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]"
+                        >
+                          <span className="font-mono">
+                            {entry.previous_status} →{" "}
+                            <strong className="text-emerald-600 dark:text-emerald-400">
+                              {entry.new_status}
+                            </strong>
+                            {entry.note ? ` — ${entry.note}` : ""}
+                          </span>
+                          <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                            {new Date(entry.created_at).toLocaleString()}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 2. SKILLS & REQUIREMENTS */}
+          {activeTab === "skills" && (
+            <div className="space-y-5">
+              {/* Mandatory Checklist */}
+              <div className="rounded-2xl glass-subtle p-4 space-y-2.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  Mandatory Requirements Checklist
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {mandatoryItems.map((item) => {
+                    let icon = (
+                      <XCircle className="h-4 w-4 text-rose-500 shrink-0" />
+                    );
+                    let tag = "Missing";
+                    if (item.score >= 0.99) {
+                      icon = (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                      );
+                      tag = "Demonstrated (1.0x)";
+                    } else if (item.transfer_note && item.score > 0) {
+                      icon = (
+                        <Sparkles className="h-4 w-4 text-cyan-500 shrink-0" />
+                      );
+                      tag = `Transferable (${item.score.toFixed(2)}x)`;
+                    } else if (item.score >= 0.59) {
+                      icon = (
+                        <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+                      );
+                      tag = "Claimed (0.6x)";
+                    }
+                    return (
+                      <div
+                        key={item.requirement}
+                        className="flex items-center justify-between rounded-xl glass-subtle px-3 py-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          {icon}
+                          <span className="truncate font-semibold text-[var(--text-primary)]">
+                            {item.requirement}
+                          </span>
+                        </div>
+                        <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                          {tag}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Full Evidence Graph Table */}
+              <div className="overflow-x-auto rounded-2xl glass-subtle">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] uppercase tracking-wider text-[10px]">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold">Requirement</th>
+                      <th className="px-4 py-3 font-semibold">Evidence Status</th>
+                      <th className="px-4 py-3 font-semibold">Section</th>
+                      <th className="px-4 py-3 font-semibold">
+                        Supporting Resume Quote
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {candidate.evidence_items.map((item) => {
+                      const meta = strengthMeta(item);
+                      return (
+                        <tr key={item.requirement} className="align-top">
+                          <td className="px-4 py-3 font-bold text-[var(--text-primary)]">
+                            {item.requirement}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-block rounded-lg border px-2 py-0.5 text-[11px] font-semibold ${meta.cls}`}
+                            >
+                              {meta.label}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[var(--text-muted)] capitalize">
+                            {item.section}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--text-secondary)]">
+                            {item.snippet ? (
+                              <blockquote className="rounded-xl border-l-2 border-emerald-500 bg-emerald-500/5 px-3 py-2 italic">
+                                “{item.snippet}”
+                              </blockquote>
+                            ) : (
+                              <span className="text-[var(--text-muted)]">
+                                No direct snippet found
+                              </span>
+                            )}
+                            {item.transfer_note && (
+                              <p className="mt-1.5 text-[11px] text-cyan-700 dark:text-cyan-300">
+                                {item.transfer_note}
+                              </p>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* 3. EVIDENCE & RESUME */}
+          {activeTab === "resume" && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-8 rounded-2xl glass-subtle p-6 space-y-5">
+                <div className="border-b border-[var(--border-subtle)] pb-4 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xl font-bold text-slate-100 tracking-tight">
+                    <h3 className="text-xl font-bold text-[var(--text-primary)]">
                       {displayName}
                     </h3>
-                    <span className="rounded-md border border-[#1E293B] bg-[#111827] px-2.5 py-1 font-mono text-[11px] text-slate-300">
+                    <span className="rounded-xl glass-subtle px-2.5 py-1 font-mono text-[11px] text-[var(--text-secondary)]">
                       {candidate.total_experience_years.toFixed(1)} yrs •{" "}
-                      {candidate.experience_confidence} Date Confidence
+                      {candidate.experience_confidence} Confidence
                     </span>
                   </div>
 
                   {!blindMode && (
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-secondary)]">
                       {candidate.email && (
                         <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
-                          <Mail className="h-3.5 w-3.5 text-cyan-400" />
+                          <Mail className="h-3.5 w-3.5 text-cyan-500" />
                           {candidate.email}
                         </span>
                       )}
                       {candidate.phone && (
                         <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
-                          <Phone className="h-3.5 w-3.5 text-emerald-400" />
+                          <Phone className="h-3.5 w-3.5 text-emerald-500" />
                           {candidate.phone}
                         </span>
                       )}
                       {candidate.location && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400">
-                          <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                        <span className="inline-flex items-center gap-1.5 text-[11px]">
+                          <MapPin className="h-3.5 w-3.5" />
                           {candidate.location}
                         </span>
                       )}
@@ -564,7 +807,7 @@ export function CandidateDrawer({
                           href={lnk.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/20 transition"
+                          className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20"
                         >
                           {lnk.label}
                           <ExternalLink className="h-3 w-3" />
@@ -573,51 +816,37 @@ export function CandidateDrawer({
                     </div>
                   )}
 
-                  <div className="font-mono text-[11px] text-slate-500">
-                    Source:{" "}
+                  <div className="font-mono text-[11px] text-[var(--text-muted)]">
+                    Source Document:{" "}
                     {blindMode ? "Redacted (Blind Screening ON)" : candidate.file_name}
                   </div>
-
-                  {candidate.parse_warnings.length > 0 && (
-                    <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 space-y-1">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
-                        <AlertTriangle className="h-3.5 w-3.5" />
-                        Parse Warnings
-                      </div>
-                      <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-amber-200/90">
-                        {candidate.parse_warnings.map((w, i) => (
-                          <li key={i}>{w}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
                 </div>
 
                 {/* Summary */}
                 <section className="space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    <User className="h-3.5 w-3.5 text-cyan-400" />
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <User className="h-3.5 w-3.5 text-cyan-500" />
                     Summary
                   </div>
                   {summaryLines.length > 0 ? (
-                    <p className="text-xs leading-relaxed text-slate-200">
+                    <p className="text-xs leading-relaxed text-[var(--text-primary)]">
                       {summaryLines.join(" ")}
                     </p>
                   ) : (
-                    <p className="text-xs italic text-slate-500">
-                      No dedicated summary section extracted.
+                    <p className="text-xs italic text-[var(--text-muted)]">
+                      No summary section extracted.
                     </p>
                   )}
                 </section>
 
                 {/* Experience */}
-                <section className="space-y-2.5 border-t border-[#1E293B] pt-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    <Briefcase className="h-3.5 w-3.5 text-emerald-400" />
-                    Experience
+                <section className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <Briefcase className="h-3.5 w-3.5 text-emerald-500" />
+                    Work Experience
                   </div>
                   {experienceLines.length > 0 ? (
-                    <ul className="space-y-1.5 border-l border-[#1E293B] pl-3.5 text-xs text-slate-200">
+                    <ul className="space-y-1.5 border-l-2 border-violet-500/30 pl-3.5 text-xs text-[var(--text-primary)]">
                       {experienceLines.map((line, idx) => (
                         <li key={idx} className="leading-relaxed">
                           {highlightMatchedSkills(line, highlightTokens)}
@@ -625,17 +854,17 @@ export function CandidateDrawer({
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs italic text-slate-500">
+                    <p className="text-xs italic text-[var(--text-muted)]">
                       No experience section extracted.
                     </p>
                   )}
                 </section>
 
                 {/* Projects */}
-                <section className="space-y-2.5 border-t border-[#1E293B] pt-4">
+                <section className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      <Code2 className="h-3.5 w-3.5 text-cyan-400" />
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      <Code2 className="h-3.5 w-3.5 text-cyan-500" />
                       Projects
                     </div>
                     {!blindMode && projectLinks.length > 0 && (
@@ -646,7 +875,7 @@ export function CandidateDrawer({
                             href={pl.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"
                           >
                             {pl.title}: {pl.label}
                             <ExternalLink className="h-2.5 w-2.5" />
@@ -656,7 +885,7 @@ export function CandidateDrawer({
                     )}
                   </div>
                   {projectLines.length > 0 ? (
-                    <ul className="space-y-1.5 border-l border-[#1E293B] pl-3.5 text-xs text-slate-200">
+                    <ul className="space-y-1.5 border-l-2 border-cyan-500/30 pl-3.5 text-xs text-[var(--text-primary)]">
                       {projectLines.map((line, idx) => (
                         <li key={idx} className="leading-relaxed">
                           {highlightMatchedSkills(line, highlightTokens)}
@@ -664,21 +893,21 @@ export function CandidateDrawer({
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs italic text-slate-500">
+                    <p className="text-xs italic text-[var(--text-muted)]">
                       No separate projects section extracted.
                     </p>
                   )}
                 </section>
 
                 {/* Skills */}
-                <section className="space-y-2.5 border-t border-[#1E293B] pt-4">
+                <section className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-                      Skills
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
+                      Technical Skills
                     </div>
-                    <span className="text-[10px] text-slate-500">
-                      Emerald = Verified in Work/Projects • Slate = Unverified
+                    <span className="text-[10px] text-[var(--text-muted)]">
+                      Emerald = Verified in Work/Projects
                     </span>
                   </div>
                   {claimedSkills.length > 0 ? (
@@ -690,10 +919,10 @@ export function CandidateDrawer({
                         return (
                           <span
                             key={skill}
-                            className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                            className={`rounded-lg border px-2 py-0.5 text-[11px] font-medium ${
                               isVerified
-                                ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                                : "border-[#1E293B] bg-[#111827] text-slate-300"
+                                ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                : "glass-subtle text-[var(--text-secondary)]"
                             }`}
                           >
                             {skill}
@@ -702,24 +931,24 @@ export function CandidateDrawer({
                       })}
                     </div>
                   ) : skillLines.length > 0 ? (
-                    <p className="text-xs text-slate-300">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       {skillLines.join(" • ")}
                     </p>
                   ) : (
-                    <p className="text-xs italic text-slate-500">
+                    <p className="text-xs italic text-[var(--text-muted)]">
                       No skills section extracted.
                     </p>
                   )}
                 </section>
 
-                {/* Achievements & Competitive Programming */}
+                {/* Achievements */}
                 {achievementLines.length > 0 && (
-                  <section className="space-y-2 border-t border-[#1E293B] pt-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      <Trophy className="h-3.5 w-3.5 text-amber-400" />
-                      Achievements & Competitive Programming
+                  <section className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                      Achievements &amp; Competitive Programming
                     </div>
-                    <ul className="space-y-1 border-l border-[#1E293B] pl-3.5 text-xs text-slate-200">
+                    <ul className="space-y-1 pl-3.5 border-l-2 border-amber-500/30 text-xs text-[var(--text-primary)]">
                       {achievementLines.map((line, idx) => (
                         <li key={idx}>{line}</li>
                       ))}
@@ -727,14 +956,14 @@ export function CandidateDrawer({
                   </section>
                 )}
 
-                {/* Leadership & Positions of Responsibility */}
+                {/* Leadership */}
                 {leadershipLines.length > 0 && (
-                  <section className="space-y-2 border-t border-[#1E293B] pt-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      <Users className="h-3.5 w-3.5 text-cyan-400" />
-                      Leadership & Positions of Responsibility
+                  <section className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      <Users className="h-3.5 w-3.5 text-cyan-500" />
+                      Leadership &amp; Positions of Responsibility
                     </div>
-                    <ul className="space-y-1 border-l border-[#1E293B] pl-3.5 text-xs text-slate-200">
+                    <ul className="space-y-1 pl-3.5 border-l-2 border-cyan-500/30 text-xs text-[var(--text-primary)]">
                       {leadershipLines.map((line, idx) => (
                         <li key={idx}>{line}</li>
                       ))}
@@ -743,29 +972,29 @@ export function CandidateDrawer({
                 )}
 
                 {/* Education & Certifications */}
-                <section className="space-y-2.5 border-t border-[#1E293B] pt-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                    <GraduationCap className="h-3.5 w-3.5 text-amber-400" />
-                    Education & Certifications
+                <section className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    <GraduationCap className="h-3.5 w-3.5 text-violet-500" />
+                    Education &amp; Certifications
                   </div>
                   {educationLines.length > 0 ? (
-                    <ul className="space-y-1 text-xs text-slate-200">
+                    <ul className="space-y-1 text-xs text-[var(--text-primary)]">
                       {educationLines.map((line, idx) => (
                         <li key={idx}>{line}</li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-xs italic text-slate-500">
+                    <p className="text-xs italic text-[var(--text-muted)]">
                       No education section extracted.
                     </p>
                   )}
                   {certificationLines.length > 0 && (
                     <div className="pt-2 space-y-1">
-                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
-                        <Award className="h-3 w-3" />
-                        Certifications & Courses
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
+                        <Award className="h-3.5 w-3.5" />
+                        Certifications &amp; Courses
                       </div>
-                      <ul className="space-y-1 text-xs text-slate-200">
+                      <ul className="space-y-1 text-xs text-[var(--text-primary)]">
                         {certificationLines.map((line, idx) => (
                           <li key={idx}>{line}</li>
                         ))}
@@ -774,14 +1003,14 @@ export function CandidateDrawer({
                   )}
                 </section>
 
-                {/* Other Extracted Details (Never hide remaining text) */}
+                {/* Other Extracted Details */}
                 {otherLines.length > 0 && (
-                  <section className="space-y-2 border-t border-[#1E293B] pt-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      <FileText className="h-3.5 w-3.5 text-slate-400" />
+                  <section className="space-y-2 border-t border-[var(--border-subtle)] pt-4">
+                    <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                      <FileText className="h-3.5 w-3.5" />
                       Other Extracted Details
                     </div>
-                    <ul className="space-y-1 text-xs text-slate-300">
+                    <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
                       {otherLines.map((line, idx) => (
                         <li key={idx}>{line}</li>
                       ))}
@@ -790,306 +1019,157 @@ export function CandidateDrawer({
                 )}
               </div>
 
-              {/* Right Column (40% -> 5/12): Evidence & Gap Verification */}
-              <div className="lg:col-span-5 space-y-4">
-                {/* Mandatory Requirements Checklist */}
-                <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-4 space-y-2.5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Mandatory Requirements Checklist
+              {/* Right Column: Evidence Snippets & Interview Guide Quick Access */}
+              <div className="lg:col-span-4 space-y-4">
+                <div className="rounded-2xl glass-subtle p-4 space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    Evidence Quotes ({strengths.length})
                   </div>
-                  <div className="space-y-1.5">
-                    {mandatoryItems.map((item) => {
-                      let icon = (
-                        <XCircle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
-                      );
-                      let tag = "Missing";
-                      if (item.score >= 0.99) {
-                        icon = (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                        );
-                        tag = "Demo (1.0x)";
-                      } else if (item.transfer_note && item.score > 0) {
-                        icon = (
-                          <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                        );
-                        tag = `Transfer (${item.score.toFixed(2)}x)`;
-                      } else if (item.score >= 0.59) {
-                        icon = (
-                          <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                        );
-                        tag = "Claimed (0.6x)";
-                      }
-                      return (
-                        <div
-                          key={item.requirement}
-                          className="flex items-center justify-between rounded-lg border border-[#1E293B] bg-[#090D16] px-3 py-1.5 text-xs"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            {icon}
-                            <span className="truncate text-slate-200 font-medium">
-                              {item.requirement}
-                            </span>
-                          </div>
-                          <span className="font-mono text-[10px] text-slate-400">
-                            {tag}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Verified Strengths (1.0x & Transferable Snippets) */}
-                <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-4 space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Verified Strengths ({strengths.length})
-                  </div>
-                  <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                     {strengths.length > 0 ? (
-                      strengths.map((item) => (
+                      strengths.map((s) => (
                         <div
-                          key={item.requirement}
-                          className="rounded-lg border border-[#1E293B] bg-[#090D16] p-2.5 text-xs space-y-1"
+                          key={s.requirement}
+                          className="rounded-xl glass-subtle p-2.5 text-xs space-y-1"
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-semibold text-slate-100">
-                              {item.requirement}
-                            </span>
-                            <span
-                              className={`font-mono text-[10px] ${
-                                item.score >= 0.99
-                                  ? "text-emerald-400"
-                                  : "text-cyan-400"
-                              }`}
-                            >
-                              {item.score >= 0.99
-                                ? "1.0x • " + item.section
-                                : `${item.score.toFixed(2)}x • ${item.section}`}
+                          <div className="flex justify-between font-semibold text-[var(--text-primary)]">
+                            <span>{s.requirement}</span>
+                            <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-300">
+                              {s.score >= 0.99 ? "1.0x" : `${s.score.toFixed(2)}x`}
                             </span>
                           </div>
-                          {item.snippet && (
-                            <p className="text-[11px] italic text-slate-300">
-                              “{item.snippet}”
-                            </p>
-                          )}
-                          {item.transfer_note && (
-                            <p className="text-[10px] text-cyan-300">
-                              {item.transfer_note}
+                          {s.snippet && (
+                            <p className="text-[11px] italic text-[var(--text-secondary)]">
+                              “{s.snippet}”
                             </p>
                           )}
                         </div>
                       ))
                     ) : (
-                      <p className="text-xs text-slate-500">
-                        No demonstrated or transferable strengths found.
+                      <p className="text-xs text-[var(--text-muted)]">
+                        No verified snippets captured.
                       </p>
                     )}
                   </div>
                 </div>
 
-                {/* Missing Skills & Counterfactual Boosts */}
-                <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-4 space-y-2.5">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-rose-400">
-                    <ShieldAlert className="h-3.5 w-3.5" />
-                    Missing Skills & Counterfactual Boosts
+                <div className="rounded-2xl glass-subtle p-4 space-y-2.5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
+                    Evidence-Linked Interview Prompts
                   </div>
-                  <div className="space-y-2">
-                    {candidate.counterfactual_deltas.length > 0 ? (
-                      candidate.counterfactual_deltas.map((cf) => (
-                        <div
-                          key={cf.skill}
-                          className="flex items-center justify-between rounded-lg border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs"
+                  {candidate.interview_questions.length > 0 ? (
+                    <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
+                      {candidate.interview_questions.map((q, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-2 rounded-xl glass-subtle p-2.5"
                         >
-                          <span className="font-medium text-slate-200 truncate">
-                            {cf.skill}
-                          </span>
-                          <span className="font-mono text-[11px] text-emerald-400 shrink-0">
-                            +{cf.score_delta.toFixed(1)} pts → #{cf.new_rank}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-xs text-slate-500">
-                        No missing skill gaps remaining.
-                      </p>
-                    )}
-                  </div>
+                          <HelpCircle className="h-3.5 w-3.5 text-cyan-500 shrink-0 mt-0.5" />
+                          <span>{q}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      No interview prompts generated.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
-            </div>
           )}
 
-          {activeTab === "evidence" && (
-            <div className="overflow-x-auto rounded-xl border border-[#1E293B] bg-[#111827]">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#090D16] border-b border-[#1E293B] text-slate-400 uppercase tracking-wider text-[11px]">
-                  <tr>
-                    <th className="px-4 py-2.5 font-medium">Skill</th>
-                    <th className="px-4 py-2.5 font-medium">Strength</th>
-                    <th className="px-4 py-2.5 font-medium">Section</th>
-                    <th className="px-4 py-2.5 font-medium">
-                      Supporting Quote & Transferability
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#1E293B]">
-                  {candidate.evidence_items.map((item) => {
-                    const meta = strengthMeta(item);
-                    return (
-                      <tr key={item.requirement} className="align-top">
-                        <td className="px-4 py-3 font-semibold text-slate-100">
-                          {item.requirement}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-medium ${meta.cls}`}
-                          >
-                            {meta.label}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 font-mono text-slate-400 capitalize">
-                          {item.section}
-                        </td>
-                        <td className="px-4 py-3 text-slate-300">
-                          {item.snippet ? (
-                            <blockquote className="rounded-md bg-[#090D16] border-l-2 border-emerald-500 px-2.5 py-1.5 italic text-slate-200">
-                              “{item.snippet}”
-                            </blockquote>
-                          ) : (
-                            <span className="text-slate-500">
-                              No direct snippet found
-                            </span>
-                          )}
-                          {item.transfer_note && (
-                            <p className="mt-1.5 text-[11px] text-cyan-300">
-                              {item.transfer_note}
-                            </p>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {activeTab === "matrix" && (
-            <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-              <div className="h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadarChart data={radarData}>
-                    <PolarGrid stroke="#1E293B" />
-                    <PolarAngleAxis
-                      dataKey="metric"
-                      tick={{ fill: "#CBD5E1", fontSize: 11 }}
-                    />
-                    <PolarRadiusAxis
-                      domain={[0, 100]}
-                      tick={false}
-                      axisLine={false}
-                    />
-                    <Radar
-                      name="Score"
-                      dataKey="value"
-                      stroke="#10B981"
-                      fill="#10B981"
-                      fillOpacity={0.2}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#090D16",
-                        borderColor: "#1E293B",
-                        color: "#F1F5F9",
-                        fontSize: "12px",
-                      }}
-                    />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div className="space-y-3">
-                {[
-                  {
-                    label: "Skills Evidence",
-                    val: candidate.skills_score,
-                    bar: "bg-emerald-500",
-                  },
-                  {
-                    label: "Semantic Fit",
-                    val: candidate.semantic_score,
-                    bar: "bg-cyan-500",
-                  },
-                  {
-                    label: "Experience",
-                    val: candidate.experience_score,
-                    bar: "bg-amber-400",
-                  },
-                  {
-                    label: "Cross-Encoder",
-                    val: candidate.reranker_score,
-                    bar: "bg-violet-400",
-                  },
-                  {
-                    label: "Evidence Coverage",
-                    val: candidate.evidence_coverage_score,
-                    bar: "bg-sky-400",
-                  },
-                ].map((row) => (
-                  <div key={row.label} className="space-y-1">
-                    <div className="flex justify-between text-xs">
-                      <span className="text-slate-300">{row.label}</span>
-                      <span className="font-mono text-slate-100">
-                        {row.val.toFixed(1)}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-[#090D16] overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${row.bar}`}
-                        style={{ width: `${Math.min(100, row.val)}%` }}
-                      />
-                    </div>
+          {/* 4. EXPERIENCE ANALYSIS */}
+          {activeTab === "experience" && (
+            <div className="space-y-5">
+              <div className="rounded-2xl glass-subtle p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                      Extracted Experience &amp; Human-in-the-Loop Override
+                    </h3>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Overqualified candidates (&ge; {minExperienceYears} yrs) are never penalized.
+                    </p>
                   </div>
-                ))}
+                  <span className="rounded-xl glass-subtle px-3 py-1 font-mono text-xs font-bold text-[var(--text-primary)]">
+                    Experience Score: {candidate.experience_score.toFixed(1)}%
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    value={editedYears}
+                    onChange={(e) => setEditedYears(e.target.value)}
+                    className="w-24 rounded-xl glass-subtle px-3 py-2 font-mono text-sm text-[var(--text-primary)] focus:outline-none"
+                  />
+                  <span className="text-xs text-[var(--text-muted)]">years</span>
+                  <button
+                    type="button"
+                    onClick={handleRecalc}
+                    disabled={saving}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${saving ? "animate-spin" : ""}`}
+                    />
+                    Recalculate Score
+                  </button>
+                </div>
               </div>
+
+              {candidate.parse_warnings.length > 0 && (
+                <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-300">
+                    <AlertTriangle className="h-4 w-4" />
+                    Date &amp; Parse Anomaly Warnings
+                  </div>
+                  <ul className="list-disc pl-5 space-y-1 text-xs text-amber-900 dark:text-amber-200">
+                    {candidate.parse_warnings.map((w, i) => (
+                      <li key={i}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
 
+          {/* 5. RANKING STABILITY */}
           {activeTab === "stability" && (
-            <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5 space-y-5">
-              {/* Enhanced Stability Summary Strip */}
+            <div className="rounded-2xl glass-subtle p-5 space-y-5">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="rounded-lg border border-[#1E293B] bg-[#090D16] p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                <div className="rounded-xl glass-subtle p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                     Best Rank
                   </div>
-                  <div className="mt-0.5 font-mono text-lg font-bold text-emerald-400">
+                  <div className="mt-0.5 font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400">
                     #{bestRank}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#1E293B] bg-[#090D16] p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                <div className="rounded-xl glass-subtle p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                     Worst Rank
                   </div>
-                  <div className="mt-0.5 font-mono text-lg font-bold text-amber-300">
+                  <div className="mt-0.5 font-mono text-lg font-bold text-amber-600 dark:text-amber-300">
                     #{worstRank}
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#1E293B] bg-[#090D16] p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                <div className="rounded-xl glass-subtle p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                     Rank Spread
                   </div>
-                  <div className="mt-0.5 font-mono text-lg font-bold text-slate-100">
+                  <div className="mt-0.5 font-mono text-lg font-bold text-[var(--text-primary)]">
                     {rankSpread} ({candidate.stability_label})
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#1E293B] bg-[#090D16] p-3">
-                  <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                <div className="rounded-xl glass-subtle p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                     Largest Shift Preset
                   </div>
-                  <div className="mt-0.5 font-mono text-xs font-semibold text-cyan-300">
+                  <div className="mt-0.5 font-mono text-xs font-semibold text-cyan-700 dark:text-cyan-300">
                     {largestShiftEntry
                       ? `${largestShiftEntry.preset} (#${largestShiftEntry.rank})`
                       : "—"}
@@ -1102,12 +1182,12 @@ export function CandidateDrawer({
                   ([preset, rank]) => (
                     <div
                       key={preset}
-                      className="rounded-lg border border-[#1E293B] bg-[#090D16] p-3 text-center"
+                      className="rounded-xl glass-subtle p-3 text-center"
                     >
-                      <div className="text-[11px] font-medium text-slate-400">
+                      <div className="text-[11px] font-medium text-[var(--text-muted)]">
                         {preset}
                       </div>
-                      <div className="mt-1 font-mono text-xl font-bold text-slate-100">
+                      <div className="mt-1 font-mono text-xl font-bold text-[var(--text-primary)]">
                         #{rank}
                       </div>
                     </div>
@@ -1117,10 +1197,10 @@ export function CandidateDrawer({
 
               <div className="space-y-2">
                 <div>
-                  <div className="text-xs font-semibold text-slate-200">
-                    Backend Counterfactual Boosts (Missing Skills)
+                  <div className="text-xs font-bold text-[var(--text-primary)]">
+                    Counterfactual Boosts (Missing Skills)
                   </div>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[var(--text-muted)]">
                     Hypothetical score change if demonstrated in project/work evidence.
                   </p>
                 </div>
@@ -1128,167 +1208,120 @@ export function CandidateDrawer({
                   candidate.counterfactual_deltas.map((cf) => (
                     <div
                       key={cf.skill}
-                      className="flex items-center justify-between rounded-lg border border-[#1E293B] bg-[#090D16] px-3.5 py-2.5 text-xs"
+                      className="flex items-center justify-between rounded-xl glass-subtle px-3.5 py-2.5 text-xs"
                     >
-                      <span className="font-semibold text-slate-100">
+                      <span className="font-semibold text-[var(--text-primary)]">
                         + Demonstrate {cf.skill}
                       </span>
                       <div className="flex items-center gap-3 font-mono">
-                        <span className="text-emerald-400 font-semibold">
+                        <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                           +{cf.score_delta.toFixed(1)} pts
                         </span>
-                        <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
-                        <span className="rounded border border-[#1E293B] bg-[#111827] px-2 py-0.5 text-slate-200">
+                        <ArrowRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                        <span className="rounded-lg glass-subtle px-2 py-0.5 text-[var(--text-primary)]">
                           {cf.new_final_score.toFixed(1)}% (Rank #{cf.new_rank})
                         </span>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <div className="flex items-center gap-2 text-xs text-slate-400">
-                    <FileText className="h-4 w-4" />
-                    All JD skills are covered.
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {activeTab === "interview" && (
-            <div className="space-y-3">
-              {candidate.interview_questions.length > 0 ? (
-                candidate.interview_questions.map((q, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start gap-3 rounded-xl border border-[#1E293B] bg-[#111827] p-4 text-xs text-slate-200"
-                  >
-                    <HelpCircle className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
-                    <p className="leading-relaxed">{q}</p>
-                  </div>
-                ))
-              ) : (
-                <div className="rounded-xl border border-[#1E293B] bg-[#111827] text-center text-xs text-slate-400 py-6">
-                  No interview questions generated.
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === "decision" && (
-            <div className="space-y-5">
-              <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5 space-y-4">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Recruiter Decision (Session-Scoped)
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="block text-[11px] font-medium text-slate-400">
-                      Pipeline Status
-                    </label>
-                    <select
-                      value={decisionStatus}
-                      onChange={(e) =>
-                        setDecisionStatus(e.target.value as PipelineStatus)
-                      }
-                      className="w-full rounded-lg border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs text-slate-100 focus:border-emerald-500/60 focus:outline-none"
-                    >
-                      <option value="unreviewed">Unreviewed</option>
-                      <option value="shortlisted">Shortlisted</option>
-                      <option value="interview_scheduled">
-                        Interview Scheduled
-                      </option>
-                      <option value="on_hold">On Hold</option>
-                      <option value="rejected">Rejected</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label className="block text-[11px] font-medium text-slate-400">
-                      Decision Reason
-                    </label>
-                    <input
-                      type="text"
-                      value={decisionReason}
-                      onChange={(e) => setDecisionReason(e.target.value)}
-                      placeholder="e.g., Strong FastAPI + PostgreSQL production evidence"
-                      className="w-full rounded-lg border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-medium text-slate-400">
-                    Recruiter Notes
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={recruiterNotes}
-                    onChange={(e) => setRecruiterNotes(e.target.value)}
-                    placeholder="Record screening observations, follow-up items, or verification notes..."
-                    className="w-full rounded-lg border border-[#1E293B] bg-[#090D16] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-emerald-500/60 focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={handleSaveDecisionClick}
-                    disabled={savingDecision}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
-                  >
-                    {savingDecision && (
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                    )}
-                    Save Decision & Log Audit
-                  </button>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5 space-y-2.5">
-                <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Review History Audit Trail ({candidate.review_history.length})
-                </div>
-                {candidate.review_history.length > 0 ? (
-                  <div className="space-y-2">
-                    {[...candidate.review_history]
-                      .reverse()
-                      .map((entry, idx) => (
-                        <div
-                          key={entry.id ?? idx}
-                          className="rounded-lg border border-[#1E293B] bg-[#090D16] px-3.5 py-2.5 text-xs space-y-1"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-slate-200">
-                              {entry.previous_status} →{" "}
-                              <strong className="text-emerald-400">
-                                {entry.new_status}
-                              </strong>
-                            </span>
-                            <span className="font-mono text-[10px] text-slate-500">
-                              {entry.reviewer} •{" "}
-                              {new Date(entry.created_at).toLocaleString()}
-                            </span>
-                          </div>
-                          {entry.note && (
-                            <p className="text-slate-400">{entry.note}</p>
-                          )}
-                        </div>
-                      ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500">
-                    No status transitions recorded yet for this session.
+                  <p className="text-xs text-[var(--text-muted)]">
+                    All JD skills are already covered.
                   </p>
                 )}
               </div>
             </div>
           )}
+
+          {/* 6. ADVANCED SCORING */}
+          {activeTab === "advanced" && (
+            <div className="rounded-2xl glass-subtle p-5 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <RadarChart data={radarData}>
+                    <PolarGrid stroke="var(--chart-grid)" />
+                    <PolarAngleAxis
+                      dataKey="metric"
+                      tick={{ fill: "var(--chart-tick)", fontSize: 11 }}
+                    />
+                    <PolarRadiusAxis
+                      domain={[0, 100]}
+                      tick={false}
+                      axisLine={false}
+                    />
+                    <Radar
+                      name="Score"
+                      dataKey="value"
+                      stroke="#7C3AED"
+                      fill="#7C3AED"
+                      fillOpacity={0.22}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "var(--tooltip-bg)",
+                        borderColor: "var(--tooltip-border)",
+                        color: "var(--text-primary)",
+                        borderRadius: "12px",
+                        fontSize: "12px",
+                      }}
+                    />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
+
+              <div className="space-y-3">
+                {[
+                  {
+                    label: "Skills Evidence",
+                    val: candidate.skills_score,
+                    bar: "bg-emerald-400",
+                  },
+                  {
+                    label: "Semantic Alignment (BGE)",
+                    val: candidate.semantic_score,
+                    bar: "bg-cyan-400",
+                  },
+                  {
+                    label: "Experience Sufficiency",
+                    val: candidate.experience_score,
+                    bar: "bg-amber-400",
+                  },
+                  {
+                    label: "Cross-Encoder Reranker",
+                    val: candidate.reranker_score,
+                    bar: "bg-violet-400",
+                  },
+                  {
+                    label: "Claimed Evidence Coverage",
+                    val: candidate.evidence_coverage_score,
+                    bar: "bg-sky-400",
+                  },
+                ].map((row) => (
+                  <div key={row.label} className="space-y-1">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-[var(--text-secondary)]">
+                        {row.label}
+                      </span>
+                      <span className="font-mono font-semibold text-[var(--text-primary)]">
+                        {row.val.toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-slate-200/70 dark:bg-white/10 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${row.bar}`}
+                        style={{ width: `${Math.min(100, row.val)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Zone 4: Advisory Footer */}
-        <div className="border-t border-[#1E293B] bg-[#111827] px-6 py-3 flex items-center gap-2 text-[11px] text-slate-400">
-          <Info className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+        {/* Advisory Footer */}
+        <div className="border-t border-[var(--border-subtle)] px-6 py-3 flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+          <Info className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
           <span>
             Human Review Required — Final hiring decisions require human review. Sophtrix scores and evidence mappings are advisory.
           </span>

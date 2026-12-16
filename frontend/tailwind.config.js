@@ -9,11 +9,13 @@ export default {
         mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
-        obsidian: {
-          canvas: "#090D16",
-          surface: "#111827",
-          elevated: "#151E2E",
-          border: "#1E293B",
+        sophtrix: {
+          orange: "#FF8A3D",
+          violet: "#A78BFA",
+          cyan: "#38BDF8",
+          emerald: "#34D399",
+          amber: "#FBBF24",
+          rose: "#FB7185",
         },
       },
     },

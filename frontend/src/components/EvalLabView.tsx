@@ -56,23 +56,23 @@ export function EvalLabView() {
   return (
     <div className="space-y-6">
       {/* Synthetic Benchmark Notice */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-200">
-        <Info className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
+      <div className="flex items-start gap-2.5 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-xs text-sky-800 dark:text-sky-200">
+        <Info className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
         <span>
           <strong>Synthetic Benchmark Mode (Offline Ground-Truth Dataset):</strong>{" "}
           Metrics below evaluate the 15-resume synthetic benchmark in{" "}
-          <code className="font-mono text-cyan-300">datasets/synthetic_resumes/</code>{" "}
-          against <code className="font-mono text-cyan-300">ground_truth.json</code>. They are strictly separate from your live uploaded screening sessions.
+          <code className="font-mono text-sky-700 dark:text-sky-300">datasets/synthetic_resumes/</code>{" "}
+          against <code className="font-mono text-sky-700 dark:text-sky-300">ground_truth.json</code>. They are strictly separate from your live uploaded screening sessions.
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#1E293B] bg-[#111827] p-5">
+      <div className="glass-panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-            <FlaskConical className="h-4 w-4 text-emerald-400" />
+          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+            <FlaskConical className="h-4 w-4 text-violet-500" />
             Algorithm Evaluation Lab (15-Resume Synthetic Benchmark)
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             Compares TF-IDF Keyword Cosine, Dense Embedding Only (bge-base-en-v1.5), and Sophtrix Hybrid Matrix against annotated ground-truth relevance.
           </p>
         </div>
@@ -80,7 +80,7 @@ export function EvalLabView() {
           type="button"
           onClick={runBench}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-sky-500 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-50 transition"
         >
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -92,7 +92,7 @@ export function EvalLabView() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200">
+        <div className="rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4 text-xs text-rose-700 dark:text-rose-200">
           {error}
         </div>
       )}
@@ -100,27 +100,28 @@ export function EvalLabView() {
       {data && (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">
+            <div className="glass-panel rounded-2xl p-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-4">
                 Retrieval & Anti-Stuffing Metrics (%)
               </h3>
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" />
                     <XAxis
                       dataKey="name"
-                      tick={{ fontSize: 11, fill: "#CBD5E1" }}
+                      tick={{ fontSize: 11, fill: "var(--chart-tick)" }}
                     />
                     <YAxis
                       domain={[0, 100]}
-                      tick={{ fontSize: 11, fill: "#94A3B8" }}
+                      tick={{ fontSize: 11, fill: "var(--chart-tick)" }}
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#090D16",
-                        borderColor: "#1E293B",
-                        color: "#F1F5F9",
+                        backgroundColor: "var(--tooltip-bg)",
+                        borderColor: "var(--tooltip-border)",
+                        color: "var(--text-primary)",
+                        borderRadius: "12px",
                         fontSize: "12px",
                       }}
                     />
@@ -132,7 +133,7 @@ export function EvalLabView() {
                     />
                     <Bar
                       dataKey="NDCG@5"
-                      fill="#06B6D4"
+                      fill="#38BDF8"
                       radius={[4, 4, 0, 0]}
                     />
                     <Bar
@@ -145,13 +146,13 @@ export function EvalLabView() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#1E293B] bg-[#111827] p-5 space-y-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <div className="glass-panel rounded-2xl p-5 space-y-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Strategy Comparison & Scoring Math
               </h3>
-              <div className="overflow-hidden rounded-lg border border-[#1E293B]">
+              <div className="overflow-hidden rounded-xl border border-[var(--glass-border)]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#090D16] border-b border-[#1E293B] text-slate-400">
+                  <thead className="border-b border-[var(--glass-border)] bg-[var(--glass-subtle-bg)] text-[var(--text-secondary)]">
                     <tr>
                       <th className="px-3 py-2 font-medium">Strategy</th>
                       <th className="px-3 py-2 font-medium text-right">P@3</th>
@@ -161,10 +162,10 @@ export function EvalLabView() {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1E293B] font-mono text-slate-200">
+                  <tbody className="divide-y divide-[var(--glass-border)] font-mono text-[var(--text-primary)]">
                     {data.strategies.map((s) => (
                       <tr key={s.strategy_name}>
-                        <td className="px-3 py-2 font-sans font-medium text-slate-100">
+                        <td className="px-3 py-2 font-sans font-medium text-[var(--text-primary)]">
                           {s.strategy_name}
                         </td>
                         <td className="px-3 py-2 text-right">
@@ -182,27 +183,27 @@ export function EvalLabView() {
                 </table>
               </div>
 
-              <div className="rounded-lg bg-[#090D16] border border-[#1E293B] p-3.5 text-xs text-slate-300 space-y-1.5">
-                <div className="font-semibold text-slate-100">
+              <div className="glass-subtle rounded-xl p-3.5 text-xs text-[var(--text-secondary)] space-y-1.5">
+                <div className="font-semibold text-[var(--text-primary)]">
                   Sophtrix Hybrid Matrix Formula (100% Deterministic)
                 </div>
-                <p className="font-mono text-[11px] text-emerald-300">
+                <p className="font-mono text-[11px] text-emerald-700 dark:text-emerald-300">
                   Final = 0.45·Skills(Evidence) + 0.30·Semantic(BGE) + 0.15·Exp + 0.10·CrossEncoder
                 </p>
-                <p className="text-slate-400">
+                <p>
                   Skill claims without experience/project proof receive 0.6x credit, transferable stacks receive 0.45–0.70x credit, and overqualified candidates (≥ min years) are never penalized.
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#1E293B] bg-[#111827] overflow-hidden">
-            <div className="border-b border-[#1E293B] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <div className="glass-panel rounded-2xl overflow-hidden">
+            <div className="border-b border-[var(--glass-border)] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Synthetic Benchmark Per-Candidate Rank Comparison
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#090D16] border-b border-[#1E293B] text-slate-400">
+                <thead className="border-b border-[var(--glass-border)] bg-[var(--glass-subtle-bg)] text-[var(--text-secondary)]">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Candidate File</th>
                     <th className="px-4 py-2.5 font-medium text-right">
@@ -222,25 +223,28 @@ export function EvalLabView() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E293B]">
+                <tbody className="divide-y divide-[var(--glass-border)]">
                   {candidateRows.map(([fname, ranks]) => (
-                    <tr key={fname} className="hover:bg-[#151E2E]/60">
-                      <td className="px-4 py-2.5 font-mono text-slate-200">
+                    <tr
+                      key={fname}
+                      className="hover:bg-[var(--glass-subtle-bg)] transition"
+                    >
+                      <td className="px-4 py-2.5 font-mono text-[var(--text-primary)]">
                         {fname}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-300">
+                      <td className="px-4 py-2.5 text-right font-mono text-[var(--text-secondary)]">
                         {ranks["relevance"]}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-400">
+                      <td className="px-4 py-2.5 text-right font-mono text-[var(--text-muted)]">
                         #{ranks["Baseline A (TF-IDF)"]}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-400">
+                      <td className="px-4 py-2.5 text-right font-mono text-[var(--text-muted)]">
                         #{ranks["Baseline B (Dense Only)"]}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-400">
+                      <td className="px-4 py-2.5 text-right font-mono text-[var(--text-muted)]">
                         #{ranks["Sophtrix (No Reranker)"] ?? "—"}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-semibold text-emerald-400">
+                      <td className="px-4 py-2.5 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400">
                         #{ranks["Sophtrix Hybrid Matrix"]}
                       </td>
                     </tr>

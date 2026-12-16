@@ -1,9 +1,15 @@
+import { useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
   BookmarkCheck,
   CalendarPlus,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
   PauseCircle,
+  ShieldAlert,
 } from "lucide-react";
 import type {
   CandidateEvaluation,
@@ -43,40 +49,40 @@ const STATUS_BADGE_MAP: Record<
   unreviewed: null,
   shortlisted: {
     label: "Shortlisted",
-    cls: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
+    cls: "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
   },
   interview_scheduled: {
     label: "Scheduled",
-    cls: "border-cyan-500/40 bg-cyan-500/15 text-cyan-300",
+    cls: "border-cyan-500/35 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300",
   },
   on_hold: {
     label: "On Hold",
-    cls: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+    cls: "border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300",
   },
   rejected: {
     label: "Rejected",
-    cls: "border-rose-500/40 bg-rose-500/15 text-rose-300",
+    cls: "border-rose-500/35 bg-rose-500/15 text-rose-700 dark:text-rose-300",
   },
 };
 
 function stabilityPillClass(label: string): string {
   if (label === "Highly Stable") {
-    return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
+    return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
   }
   if (label === "Moderate Variance") {
-    return "border-amber-500/30 bg-amber-500/10 text-amber-300";
+    return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
   }
-  return "border-rose-500/30 bg-rose-500/10 text-rose-300";
+  return "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300";
 }
 
 function coverageBadgeClass(score: number): string {
   if (score >= 70) {
-    return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
+    return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
   }
   if (score >= 40) {
-    return "border-amber-500/30 bg-amber-500/10 text-amber-300";
+    return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
   }
-  return "border-rose-500/40 bg-rose-500/15 text-rose-300";
+  return "border-rose-500/35 bg-rose-500/15 text-rose-700 dark:text-rose-300";
 }
 
 export function CandidateCard({
@@ -94,13 +100,13 @@ export function CandidateCard({
   onQuickStatus,
   onPrepareSchedule,
 }: CandidateCardProps) {
+  const [showSignals, setShowSignals] = useState(false);
+
   const displayName = getCandidateDisplayName(candidate, blindMode, {
     [candidate.candidate_id]: anonIdentity,
   });
 
   const norm = normalizeWeights(weights);
-
-  // Top 3 verified skills (Demonstrated >= 0.99 in Emerald, Transferable in Cyan)
   const verifiedSkills = candidate.evidence_items
     .filter((i) => i.score >= 0.99 || (i.transfer_note && i.score > 0))
     .slice(0, 3);
@@ -113,24 +119,29 @@ export function CandidateCard({
   );
 
   return (
-    <div
-      className={`group rounded-xl border bg-[#111827] p-4 transition ${
+    <article
+      className={`rounded-3xl glass-panel glass-card-interactive p-4 sm:p-5 ${
         isSelectedForCompare
-          ? "border-cyan-500/60 ring-1 ring-cyan-500/30"
-          : "border-[#1E293B] hover:border-slate-600"
+          ? "ring-2 ring-violet-500/60 border-violet-400/50"
+          : metrics.mandatoryMissing > 0
+          ? "border-l-4 border-l-rose-500/60"
+          : ""
       }`}
     >
-      <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_auto] lg:items-center gap-4">
-        {/* Left: Rank, Avatar, Identity, Experience, Top 3 Verified Skills */}
+      <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1.4fr)_auto] xl:items-center gap-4">
+        {/* Primary Evaluation Column */}
         <div className="flex items-start gap-3.5 min-w-0">
+          {/* 1. Rank */}
           <div className="flex flex-col items-center gap-1 pt-0.5 shrink-0">
-            <span className="inline-flex h-6 min-w-[2.25rem] items-center justify-center rounded-md border border-[#1E293B] bg-[#090D16] px-1.5 font-mono text-xs font-semibold text-slate-100">
+            <span className="inline-flex h-7 min-w-[2.3rem] items-center justify-center rounded-xl glass-subtle px-2 font-mono text-xs font-bold text-[var(--text-primary)]">
               #{candidate.rank}
             </span>
             {rankDelta !== 0 && (
               <span
-                className={`font-mono text-[10px] font-semibold ${
-                  rankDelta > 0 ? "text-emerald-400" : "text-rose-400"
+                className={`font-mono text-[10px] font-bold ${
+                  rankDelta > 0
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-rose-600 dark:text-rose-400"
                 }`}
               >
                 {rankDelta > 0 ? `↑${rankDelta}` : `↓${Math.abs(rankDelta)}`}
@@ -146,164 +157,179 @@ export function CandidateCard({
             size="md"
           />
 
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex items-center gap-2">
-              <h3 className="truncate text-sm font-semibold text-slate-100">
+          <div className="min-w-0 flex-1 space-y-2">
+            {/* Identity + Status + Independent Mandatory Status */}
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="truncate text-sm font-bold text-[var(--text-primary)]">
                 {displayName}
               </h3>
+
+              {metrics.mandatoryTotal > 0 && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
+                    metrics.mandatoryMissing === 0
+                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                      : "border-rose-500/45 bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                  }`}
+                >
+                  {metrics.mandatoryMissing === 0 ? (
+                    <CheckCircle2 className="h-3 w-3 shrink-0" />
+                  ) : (
+                    <ShieldAlert className="h-3 w-3 shrink-0" />
+                  )}
+                  {metrics.mandatoryMissing === 0
+                    ? "All Mandatory Met"
+                    : `${metrics.mandatoryMissing} Mandatory Missing`}
+                </span>
+              )}
+
+              {STATUS_BADGE_MAP[candidate.status] && (
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                    STATUS_BADGE_MAP[candidate.status]!.cls
+                  }`}
+                >
+                  {STATUS_BADGE_MAP[candidate.status]!.label}
+                </span>
+              )}
+
               {candidate.parse_warnings.length > 0 && (
                 <span
                   title={candidate.parse_warnings.join(" | ")}
-                  className="shrink-0 text-amber-400"
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
                 >
-                  <AlertTriangle className="h-3.5 w-3.5" />
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  Date/Parse Note
                 </span>
               )}
             </div>
 
-            <div className="font-mono text-[11px] text-slate-400">
-              {candidate.total_experience_years.toFixed(1)} yrs •{" "}
-              {candidate.experience_confidence} confidence
-              {!blindMode && (
-                <span className="text-slate-500"> • {candidate.file_name}</span>
-              )}
-            </div>
-
-            <p className="text-[11px] text-slate-300 leading-snug">
+            {/* 8. Short Plain-English Verdict */}
+            <p className="text-xs font-medium text-[var(--text-secondary)] leading-snug">
               {metrics.verdictLine}
             </p>
 
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              {verifiedSkills.length > 0 ? (
-                verifiedSkills.map((item) => {
-                  const isDemo = item.score >= 0.99;
-                  return (
-                    <span
-                      key={item.requirement}
-                      className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
-                        isDemo
-                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                          : "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
-                      }`}
-                    >
-                      {item.requirement}
-                    </span>
-                  );
-                })
-              ) : (
-                <span className="text-[11px] text-slate-500">
-                  No verified work/project skills
+            {/* 4, 5, 6, 7: Skill Coverage, Evidence Coverage, Experience, Stability */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {metrics.mandatoryTotal > 0 && (
+                <span className="rounded-lg glass-subtle px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)]">
+                  Req {metrics.mandatoryDemonstrated}/{metrics.mandatoryTotal}
+                  {metrics.preferredTotal > 0
+                    ? ` · Pref ${metrics.preferredDemonstrated}/${metrics.preferredTotal}`
+                    : ""}
                 </span>
               )}
+
+              <span
+                className={`rounded-lg border px-2 py-0.5 font-mono text-[11px] font-medium ${coverageBadgeClass(
+                  candidate.evidence_coverage_score
+                )}`}
+              >
+                Claimed {candidate.evidence_coverage_score.toFixed(0)}%
+                {lowCoverage
+                  ? " • Low Evidence Coverage (Verification Required)"
+                  : ""}
+              </span>
+
+              <span className="inline-flex items-center gap-1 rounded-lg glass-subtle px-2 py-0.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                <Clock className="h-3 w-3 text-[var(--text-muted)]" />
+                {metrics.experienceStatus}
+              </span>
+
+              <span
+                className={`rounded-lg border px-2 py-0.5 text-[11px] font-medium ${stabilityPillClass(
+                  candidate.stability_label
+                )}`}
+              >
+                {candidate.stability_label}
+              </span>
             </div>
+
+            {/* Top Verified Skills + Secondary Collapsible Signal Toggle */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {verifiedSkills.length > 0 ? (
+                  verifiedSkills.map((item) => {
+                    const isDemo = item.score >= 0.99;
+                    return (
+                      <span
+                        key={item.requirement}
+                        className={`rounded-lg border px-2 py-0.5 text-[11px] font-medium ${
+                          isDemo
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            : "border-cyan-500/30 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300"
+                        }`}
+                      >
+                        {item.requirement}
+                      </span>
+                    );
+                  })
+                ) : (
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    No verified work/project skills
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowSignals((s) => !s)}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition"
+              >
+                <span>Signal Breakdown</span>
+                {showSignals ? (
+                  <ChevronUp className="h-3 w-3" />
+                ) : (
+                  <ChevronDown className="h-3 w-3" />
+                )}
+              </button>
+            </div>
+
+            {/* Secondary Collapsible Signal Breakdown */}
+            {showSignals && (
+              <div className="glass-subtle rounded-xl p-2.5 space-y-1.5 animate-fade-in">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
+                  <span>Weighted Signal Contribution</span>
+                  <span className="font-mono">
+                    Skills {candidate.skills_score.toFixed(0)} · Semantic{" "}
+                    {candidate.semantic_score.toFixed(0)} · Exp{" "}
+                    {candidate.experience_score.toFixed(0)} · Rerank{" "}
+                    {candidate.reranker_score.toFixed(0)}
+                  </span>
+                </div>
+                <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
+                  <div
+                    className="bg-emerald-400 transition-all duration-300"
+                    style={{ width: `${candidate.skills_score * norm.skills}%` }}
+                  />
+                  <div
+                    className="bg-cyan-400 transition-all duration-300"
+                    style={{ width: `${candidate.semantic_score * norm.semantic}%` }}
+                  />
+                  <div
+                    className="bg-amber-400 transition-all duration-300"
+                    style={{
+                      width: `${candidate.experience_score * norm.experience}%`,
+                    }}
+                  />
+                  <div
+                    className="bg-violet-400 transition-all duration-300"
+                    style={{ width: `${candidate.reranker_score * norm.reranker}%` }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Center: Proportional Signal Bars + Coverage + Stability */}
-        <div className="min-w-0 space-y-2.5 lg:px-4 lg:border-x lg:border-[#1E293B]">
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
-              <span>Weighted Signal Contribution</span>
-              <span className="font-mono text-slate-300">
-                Sk {candidate.skills_score.toFixed(0)} • Sem{" "}
-                {candidate.semantic_score.toFixed(0)} • Exp{" "}
-                {candidate.experience_score.toFixed(0)} • Re{" "}
-                {candidate.reranker_score.toFixed(0)}
-              </span>
-            </div>
-            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#090D16] border border-[#1E293B]">
-              <div
-                className="bg-emerald-500 transition-all duration-300"
-                style={{ width: `${candidate.skills_score * norm.skills}%` }}
-                title={`Skills contribution: ${(
-                  candidate.skills_score * norm.skills
-                ).toFixed(1)} pts`}
-              />
-              <div
-                className="bg-cyan-500 transition-all duration-300"
-                style={{ width: `${candidate.semantic_score * norm.semantic}%` }}
-                title={`Semantic contribution: ${(
-                  candidate.semantic_score * norm.semantic
-                ).toFixed(1)} pts`}
-              />
-              <div
-                className="bg-amber-400 transition-all duration-300"
-                style={{
-                  width: `${candidate.experience_score * norm.experience}%`,
-                }}
-                title={`Experience contribution: ${(
-                  candidate.experience_score * norm.experience
-                ).toFixed(1)} pts`}
-              />
-              <div
-                className="bg-violet-400 transition-all duration-300"
-                style={{ width: `${candidate.reranker_score * norm.reranker}%` }}
-                title={`Cross-Encoder contribution: ${(
-                  candidate.reranker_score * norm.reranker
-                ).toFixed(1)} pts`}
-              />
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {metrics.mandatoryTotal > 0 && (
-              <span
-                className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${
-                  metrics.mandatoryMissing === 0
-                    ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
-                    : "border-rose-500/40 bg-rose-500/15 text-rose-300"
-                }`}
-              >
-                {metrics.mandatoryMissing === 0
-                  ? "All Mandatory Met"
-                  : `${metrics.mandatoryMissing} Mandatory Missing`}
-              </span>
-            )}
-
-            <span
-              className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-medium ${coverageBadgeClass(
-                candidate.evidence_coverage_score
-              )}`}
-            >
-              Claimed Coverage {candidate.evidence_coverage_score.toFixed(0)}%
-              {lowCoverage ? " • Low Evidence Coverage (Verification Required)" : ""}
-            </span>
-
-            {metrics.mandatoryTotal > 0 && (
-              <span className="rounded-md border border-[#1E293B] bg-[#090D16] px-2 py-0.5 font-mono text-[11px] text-slate-300">
-                JD Required {metrics.mandatoryDemonstrated}/{metrics.mandatoryTotal} Proven
-              </span>
-            )}
-
-            <span
-              className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${stabilityPillClass(
-                candidate.stability_label
-              )}`}
-            >
-              {candidate.stability_label}
-            </span>
-
-            {STATUS_BADGE_MAP[candidate.status] && (
-              <span
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                  STATUS_BADGE_MAP[candidate.status]!.cls
-                }`}
-              >
-                {STATUS_BADGE_MAP[candidate.status]!.label}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Right: ScoreRing, Compare Checkbox, Quick Shortlist/Hold, Inspect Card */}
-        <div className="flex items-center justify-between lg:justify-end gap-4 shrink-0">
+        {/* Right: 2. Overall ScoreRing + 9. Primary Action & Quick Controls */}
+        <div className="flex items-center justify-between xl:justify-end gap-4 shrink-0 xl:pl-4 xl:border-l xl:border-[var(--border-subtle)]">
           <ScoreRing score={candidate.final_score} />
 
-          <div className="flex flex-col items-end gap-1.5">
+          <div className="flex flex-col items-end gap-2">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                title="Shortlist Candidate"
                 onClick={() =>
                   onQuickStatus(
                     candidate.candidate_id,
@@ -312,38 +338,39 @@ export function CandidateCard({
                       : "shortlisted"
                   )
                 }
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
                   candidate.status === "shortlisted"
-                    ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-300"
-                    : "border-[#1E293B] bg-[#090D16] text-slate-300 hover:border-emerald-500/40 hover:text-emerald-300"
+                    ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                    : "glass-subtle text-[var(--text-secondary)] hover:text-emerald-600 dark:hover:text-emerald-300"
                 }`}
               >
                 <BookmarkCheck className="h-3 w-3" />
                 Shortlist
               </button>
+
               <button
                 type="button"
-                title="Put On Hold"
                 onClick={() =>
                   onQuickStatus(
                     candidate.candidate_id,
                     candidate.status === "on_hold" ? "unreviewed" : "on_hold"
                   )
                 }
-                className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition ${
                   candidate.status === "on_hold"
-                    ? "border-amber-500/50 bg-amber-500/20 text-amber-300"
-                    : "border-[#1E293B] bg-[#090D16] text-slate-300 hover:border-amber-500/40 hover:text-amber-300"
+                    ? "border-amber-500/40 bg-amber-500/20 text-amber-700 dark:text-amber-300"
+                    : "glass-subtle text-[var(--text-secondary)] hover:text-amber-600 dark:hover:text-amber-300"
                 }`}
               >
                 <PauseCircle className="h-3 w-3" />
                 Hold
               </button>
+
               <label
-                className={`inline-flex items-center gap-1 rounded-md border border-[#1E293B] bg-[#090D16] px-2 py-1 text-[11px] font-medium ${
+                className={`inline-flex items-center gap-1 rounded-xl glass-subtle px-2.5 py-1 text-[11px] font-semibold ${
                   compareDisabled && !isSelectedForCompare
-                    ? "opacity-40 cursor-not-allowed text-slate-500"
-                    : "cursor-pointer text-slate-300 hover:border-cyan-500/40"
+                    ? "opacity-40 cursor-not-allowed text-[var(--text-muted)]"
+                    : "cursor-pointer text-[var(--text-secondary)] hover:border-violet-400/50"
                 }`}
               >
                 <input
@@ -351,7 +378,7 @@ export function CandidateCard({
                   checked={isSelectedForCompare}
                   disabled={compareDisabled && !isSelectedForCompare}
                   onChange={() => onToggleCompare(candidate.candidate_id)}
-                  className="accent-cyan-400"
+                  className="accent-violet-600"
                 />
                 Compare
               </label>
@@ -363,24 +390,24 @@ export function CandidateCard({
                 <button
                   type="button"
                   onClick={() => onPrepareSchedule(candidate.candidate_id)}
-                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25 transition"
+                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-cyan-500/35 bg-cyan-500/15 px-2.5 py-1.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/25 transition"
                 >
                   <CalendarPlus className="h-3.5 w-3.5" />
-                  Prepare & Schedule Interview
+                  Schedule
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => onInspect(candidate.candidate_id)}
-                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 transition"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-md shadow-violet-500/20 hover:brightness-110 transition"
               >
-                Inspect Card
+                Inspect Candidate
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
