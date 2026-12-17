@@ -34,6 +34,9 @@ def test_copilot_intents_citation_validation_and_injection_guard() -> None:
     assert classify_intent("Why is #1 ranked above #2?") == "ranking_explanation"
     assert classify_intent("Generate interview prep for Arjun") == "interview_prep"
     assert classify_intent("Who has demonstrated Docker & FastAPI?") == "evidence_lookup"
+    assert classify_intent("What does the JD actually require?") == "jd_summary"
+    assert classify_intent("Give me a quick tour of Sophtrix") == "app_guide"
+    assert classify_intent("Which candidates meet all mandatory requirements?") == "evidence_lookup"
 
     # Prompt-injection neutralization
     injected = (
@@ -154,6 +157,28 @@ def test_copilot_api_endpoint_all_3_modes() -> None:
             assert r3.status_code == 200
             d3 = r3.json()
             assert d3["intent"] == "interview_prep"
+
+            # 4. jd_summary (suppresses irrelevant candidate citations)
+            r4 = await client.post(
+                f"/api/screen/{sid}/ask",
+                json={"question": "What does the JD actually require?"},
+            )
+            assert r4.status_code == 200
+            d4 = r4.json()
+            assert d4["intent"] == "jd_summary"
+            assert d4["citations"] == []
+            assert "Mandatory Skills" in d4["answer"]
+
+            # 5. app_guide (suppresses irrelevant candidate citations)
+            r5 = await client.post(
+                f"/api/screen/{sid}/ask",
+                json={"question": "Give me a quick tour of Sophtrix"},
+            )
+            assert r5.status_code == 200
+            d5 = r5.json()
+            assert d5["intent"] == "app_guide"
+            assert d5["citations"] == []
+            assert "Hiring Workspace" in d5["answer"]
             assert "Candidate #" in d3["answer"]
 
     asyncio.run(_run())

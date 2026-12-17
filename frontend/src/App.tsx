@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import {
+  API_BASE,
   fetchLatestSession,
   fetchSessions,
   getExportShortlistUrl,
@@ -180,7 +181,7 @@ export function App() {
     setError(null);
     setLoadingSessionSwitch(true);
     try {
-      const res = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}`);
+      const res = await fetch(`${API_BASE}/sessions/${encodeURIComponent(sessionId)}`);
       const loaded: ScreeningSessionResponse | null = res.ok
         ? ((await res.json()) as ScreeningSessionResponse)
         : await fetchLatestSession();
@@ -424,7 +425,7 @@ export function App() {
 
   return (
     <div className="aurora-mesh min-h-screen text-[var(--text-primary)] pb-16 lg:pb-8">
-      <div className="mx-auto max-w-[1600px] px-4 sm:px-6 pt-4 flex flex-col lg:flex-row gap-4 lg:gap-5 items-stretch lg:items-start">
+      <div className="relative z-10 mx-auto max-w-[1600px] px-4 sm:px-6 pt-4 flex flex-col lg:flex-row gap-4 lg:gap-5 items-stretch lg:items-start">
         <GlassSidebar
           activeSection={activeSection}
           onSelectSection={setActiveSection}
@@ -516,7 +517,8 @@ export function App() {
                 {/* 4 Glass KPI Cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
                   <div className="glass-panel rounded-2xl p-4 relative overflow-hidden">
-                    <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-violet-500/70 to-indigo-400/70" />
+                    <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-violet-500/15 blur-xl" />
+                    <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-violet-500/80 to-blue-400/80" />
                     <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       <span>Candidates Evaluated</span>
                       <Users className="h-4 w-4 text-violet-500" />
@@ -531,7 +533,8 @@ export function App() {
                   </div>
 
                   <div className="glass-panel rounded-2xl p-4 relative overflow-hidden">
-                    <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald-500/70 to-teal-400/70" />
+                    <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-emerald-500/15 blur-xl" />
+                    <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-emerald-500/80 to-cyan-400/80" />
                     <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       <span>Average Match</span>
                       <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -545,12 +548,13 @@ export function App() {
                   </div>
 
                   <div className="glass-panel rounded-2xl p-4 relative overflow-hidden">
-                    <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-sky-500/70 to-cyan-400/70" />
+                    <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-cyan-500/15 blur-xl" />
+                    <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-cyan-400/80 to-blue-500/80" />
                     <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       <span>Evidence Coverage</span>
-                      <ShieldCheck className="h-4 w-4 text-sky-500" />
+                      <ShieldCheck className="h-4 w-4 text-cyan-500" />
                     </div>
-                    <div className="mt-2 font-mono text-2xl font-bold text-sky-600 dark:text-sky-400">
+                    <div className="mt-2 font-mono text-2xl font-bold text-cyan-600 dark:text-cyan-400">
                       {kpis.avgCoverage.toFixed(0)}%
                     </div>
                     <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
@@ -559,10 +563,11 @@ export function App() {
                   </div>
 
                   <div className="glass-panel rounded-2xl p-4 relative overflow-hidden">
-                    <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-amber-500/70 to-orange-400/70" />
+                    <div className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-orange-500/15 blur-xl" />
+                    <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#FF8A3D]/90 to-pink-500/80" />
                     <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       <span>Top-3 Stability</span>
-                      <Sparkles className="h-4 w-4 text-amber-500" />
+                      <Sparkles className="h-4 w-4 text-[#FF8A3D]" />
                     </div>
                     <div className="mt-2 font-mono text-2xl font-bold text-[var(--text-primary)]">
                       {kpis.top3Stable}
@@ -595,8 +600,8 @@ export function App() {
                         onClick={() => setPipelineTab(id)}
                         className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                           pipelineTab === id
-                            ? "bg-gradient-to-r from-violet-600 to-sky-500 text-white shadow-sm"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--glass-subtle-bg)] hover:text-[var(--text-primary)]"
+                            ? "glass-pill-active"
+                            : "text-[var(--text-secondary)] hover:bg-white/40 dark:hover:bg-white/5 hover:text-[var(--text-primary)]"
                         }`}
                       >
                         <span>{label}</span>

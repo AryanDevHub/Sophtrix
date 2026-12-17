@@ -1005,6 +1005,7 @@ def ask_sophtrix_copilot(
         weights=sim.weights,
         blind_mode=payload.blind_mode,
         allow_external_llm=payload.allow_external_llm,
+        parsed_jd=sim.parsed_jd.model_dump(mode="json"),
     )
 
     return CopilotAskResponse(

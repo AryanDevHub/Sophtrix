@@ -11,5 +11,6 @@ numpy
 sqlalchemy
 psycopg2-binary
 python-dotenv
+httpx
 reportlab
 pytest

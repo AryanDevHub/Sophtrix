@@ -80,6 +80,8 @@ export interface InterviewConfirmResponse {
 }
 
 export type CopilotIntent =
+  | "jd_summary"
+  | "app_guide"
   | "evidence_lookup"
   | "ranking_explanation"
   | "interview_prep";
