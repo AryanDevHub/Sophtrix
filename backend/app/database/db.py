@@ -33,6 +33,8 @@ def _resolve_database_url(database_url: Optional[str] = None) -> str:
     ).strip()
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql://", 1)
+    if url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return url
 
 
