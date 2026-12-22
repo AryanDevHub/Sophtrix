@@ -79,7 +79,7 @@ export function GlassSidebar({
     <>
       {/* Desktop Floating Vertical Glass Sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col shrink-0 sticky top-4 h-[calc(100vh-2rem)] rounded-3xl glass-panel p-3.5 justify-between transition-[width] duration-200 ease-out ${
+        className={`hidden lg:flex lg:flex-col shrink-0 sticky top-4 h-[calc(100vh-2rem)] rounded-3xl glass-sidebar p-3.5 justify-between transition-[width] duration-200 ease-out relative z-10 ${
           collapsed ? "lg:w-[76px]" : "lg:w-60"
         }`}
       >
@@ -145,8 +145,8 @@ export function GlassSidebar({
                       collapsed ? "justify-center px-2" : "justify-between px-3"
                     } rounded-2xl py-2.5 text-xs font-semibold transition-all duration-200 ${
                       active
-                        ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-500/25"
-                        : "text-[var(--text-secondary)] hover:bg-white/45 dark:hover:bg-white/5 hover:text-[var(--text-primary)]"
+                        ? "glass-pill-active"
+                        : "text-[var(--text-secondary)] hover:bg-white/50 dark:hover:bg-white/10 hover:text-[var(--text-primary)]"
                     }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
@@ -211,8 +211,8 @@ export function GlassSidebar({
                       collapsed ? "justify-center px-2" : "gap-2.5 px-3"
                     } rounded-2xl py-2.5 text-xs font-semibold transition-all duration-200 ${
                       active
-                        ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-500/25"
-                        : "text-[var(--text-secondary)] hover:bg-white/45 dark:hover:bg-white/5 hover:text-[var(--text-primary)]"
+                        ? "glass-pill-active"
+                        : "text-[var(--text-secondary)] hover:bg-white/50 dark:hover:bg-white/10 hover:text-[var(--text-primary)]"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -249,7 +249,7 @@ export function GlassSidebar({
                 type="button"
                 onClick={onLoadDemo}
                 disabled={loadingDemo}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#FF8A3D] px-3 py-2 text-xs font-semibold text-white shadow-md shadow-orange-500/25 hover:brightness-105 disabled:opacity-50 transition"
+                className="w-full flex items-center justify-center gap-2 rounded-xl btn-brand-orange px-3 py-2 text-xs font-semibold disabled:opacity-50"
               >
                 <Database className="h-3.5 w-3.5 shrink-0" />
                 {loadingDemo ? "Loading Demo..." : "Load 15-Resume Demo"}
@@ -278,7 +278,7 @@ export function GlassSidebar({
                 title="Load 15-Resume Demo"
                 onClick={onLoadDemo}
                 disabled={loadingDemo}
-                className="rounded-xl bg-[#FF8A3D] p-2 text-white shadow-md shadow-orange-500/25 hover:brightness-105 disabled:opacity-50 transition"
+                className="rounded-xl btn-brand-orange p-2 disabled:opacity-50"
               >
                 <Database className="h-4 w-4" />
               </button>
@@ -299,7 +299,7 @@ export function GlassSidebar({
               onClick={() => onSelectSection(item.id)}
               className={`inline-flex whitespace-nowrap items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                 active
-                  ? "bg-violet-600 text-white shadow"
+                  ? "glass-pill-active"
                   : "text-[var(--text-secondary)]"
               }`}
             >

@@ -1,4 +1,6 @@
 import type {
+  AuthResponse,
+  AuthUser,
   BenchmarkResponse,
   CopilotAskResponse,
   InterviewConfirmResponse,
@@ -184,4 +186,42 @@ export async function askSophtrixCopilot(
     body: JSON.stringify(payload),
   });
   return handleJson<CopilotAskResponse>(res);
+}
+
+export async function registerUser(payload: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<AuthResponse> {
+  const res = await fetch(`${API_BASE}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<AuthResponse>(res);
+}
+
+export async function loginUser(payload: {
+  email: string;
+  password: string;
+}): Promise<AuthResponse> {
+  const res = await fetch(`${API_BASE}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<AuthResponse>(res);
+}
+
+export async function enterAsGuest(): Promise<AuthResponse> {
+  const res = await fetch(`${API_BASE}/auth/guest`, { method: "POST" });
+  return handleJson<AuthResponse>(res);
+}
+
+export async function fetchCurrentUser(token: string): Promise<AuthUser | null> {
+  const res = await fetch(`${API_BASE}/auth/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) return null;
+  return (await res.json()) as AuthUser;
 }

@@ -1,5 +1,5 @@
-import { Bot, Eye, EyeOff, Moon, Search, Sun } from "lucide-react";
-import type { SessionSummary } from "../types";
+import { Bot, Eye, EyeOff, LogOut, Moon, Search, Sun } from "lucide-react";
+import type { AuthUser, SessionSummary } from "../types";
 import type { ThemeMode } from "../hooks/useTheme";
 
 interface TopHeaderProps {
@@ -15,6 +15,8 @@ interface TopHeaderProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenCopilot: () => void;
+  user?: AuthUser | null;
+  onSignOut?: () => void;
 }
 
 export function TopHeader({
@@ -30,6 +32,8 @@ export function TopHeader({
   theme,
   onToggleTheme,
   onOpenCopilot,
+  user,
+  onSignOut,
 }: TopHeaderProps) {
   return (
     <header className="rounded-3xl glass-panel px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -87,7 +91,7 @@ export function TopHeader({
         <button
           type="button"
           onClick={onOpenCopilot}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md shadow-violet-500/20 hover:brightness-105 transition"
+          className="inline-flex items-center gap-1.5 rounded-xl btn-aurora-ai px-3.5 py-1.5 text-xs font-semibold"
         >
           <Bot className="h-3.5 w-3.5" />
           Ask Sophtrix
@@ -128,6 +132,23 @@ export function TopHeader({
             <Moon className="h-4 w-4 text-violet-600" />
           )}
         </button>
+
+        {user && onSignOut && (
+          <div className="inline-flex items-center gap-1.5 rounded-xl glass-subtle pl-2.5 pr-1 py-1">
+            <span className="max-w-[110px] truncate text-[11px] font-semibold text-[var(--text-primary)]">
+              {user.is_guest ? "Guest" : user.name.split(" ")[0]}
+            </span>
+            <button
+              type="button"
+              onClick={onSignOut}
+              title="Sign out"
+              aria-label="Sign out"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-rose-500/15 hover:text-rose-500 transition"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

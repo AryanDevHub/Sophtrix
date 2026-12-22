@@ -1,25 +1,31 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import {
   AlertTriangle,
   Download,
+  LayoutGrid,
   Loader2,
   ShieldCheck,
   Sliders,
   Sparkles,
+  Table2,
   TrendingUp,
   Users,
 } from "lucide-react";
 import {
   API_BASE,
+  fetchCurrentUser,
   fetchLatestSession,
   fetchSessions,
   getExportShortlistUrl,
   loadDemoSession,
   updateCandidateStatus,
 } from "./api";
+import { AuthGate } from "./components/AuthGate";
 import { BatchUploadModal } from "./components/BatchUploadModal";
 import { CandidateCard } from "./components/CandidateCard";
 import { CandidateDrawer } from "./components/CandidateDrawer";
+import { CandidateTable } from "./components/CandidateTable";
 import { GlassSidebar, type PrimarySection } from "./components/GlassSidebar";
 import {
   MatrixControlRail,
@@ -33,6 +39,8 @@ import { UploadJDModal } from "./components/UploadJDModal";
 import { useRankingSimulation } from "./hooks/useRankingSimulation";
 import { useTheme } from "./hooks/useTheme";
 import type {
+  AuthResponse,
+  AuthUser,
   CandidateEvaluation,
   InterviewConfirmResponse,
   ParsedJD,
@@ -72,6 +80,59 @@ type PipelineFunnelTab =
 export function App() {
   const { theme, setTheme, toggleTheme } = useTheme();
 
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => {
+    try {
+      const saved = localStorage.getItem("sophtrix-auth-user");
+      return saved ? (JSON.parse(saved) as AuthUser) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    let active = true;
+    const token = localStorage.getItem("sophtrix-auth-token");
+    if (!token || token === "local-guest-session") return;
+    fetchCurrentUser(token)
+      .then((user) => {
+        if (!active) return;
+        if (user) {
+          setAuthUser(user);
+          localStorage.setItem("sophtrix-auth-user", JSON.stringify(user));
+        } else {
+          localStorage.removeItem("sophtrix-auth-token");
+          localStorage.removeItem("sophtrix-auth-user");
+          setAuthUser(null);
+        }
+      })
+      .catch(() => {
+        // Keep current session on transient network failure
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAuthenticated = (auth: AuthResponse) => {
+    setAuthUser(auth.user);
+    try {
+      localStorage.setItem("sophtrix-auth-token", auth.token);
+      localStorage.setItem("sophtrix-auth-user", JSON.stringify(auth.user));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleSignOut = () => {
+    setAuthUser(null);
+    try {
+      localStorage.removeItem("sophtrix-auth-token");
+      localStorage.removeItem("sophtrix-auth-user");
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const [activeSection, setActiveSection] = useState<PrimarySection>("workspace");
   const [session, setSession] = useState<ScreeningSessionResponse | null>(null);
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
@@ -90,6 +151,7 @@ export function App() {
   const [activeFilter, setActiveFilter] = useState<MatrixFilter>("all");
   const [pipelineTab, setPipelineTab] = useState<PipelineFunnelTab>("all");
   const [sortBy, setSortBy] = useState<MatrixSort>("score");
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(
@@ -423,6 +485,16 @@ export function App() {
   const activeCandidate: CandidateEvaluation | null =
     candidates.find((c) => c.candidate_id === selectedCandidateId) ?? null;
 
+  if (!authUser) {
+    return (
+      <AuthGate
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
+  }
+
   return (
     <div className="aurora-mesh min-h-screen text-[var(--text-primary)] pb-16 lg:pb-8">
       <div className="relative z-10 mx-auto max-w-[1600px] px-4 sm:px-6 pt-4 flex flex-col lg:flex-row gap-4 lg:gap-5 items-stretch lg:items-start">
@@ -451,6 +523,8 @@ export function App() {
             theme={theme}
             onToggleTheme={toggleTheme}
             onOpenCopilot={() => setCopilotOpen(true)}
+            user={authUser}
+            onSignOut={handleSignOut}
           />
 
           {error && (
@@ -593,29 +667,39 @@ export function App() {
                         ],
                         ["on_hold", "On Hold", pipelineCounts.on_hold],
                       ] as const
-                    ).map(([id, label, count]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setPipelineTab(id)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                          pipelineTab === id
-                            ? "glass-pill-active"
-                            : "text-[var(--text-secondary)] hover:bg-white/40 dark:hover:bg-white/5 hover:text-[var(--text-primary)]"
-                        }`}
-                      >
-                        <span>{label}</span>
-                        <span
-                          className={`rounded-md px-1.5 py-0.2 font-mono text-[10px] ${
-                            pipelineTab === id
-                              ? "bg-white/20 text-white"
-                              : "bg-[var(--glass-subtle-bg)] text-[var(--text-muted)]"
+                    ).map(([id, label, count]) => {
+                      const active = pipelineTab === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setPipelineTab(id)}
+                          className={`relative inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                            active
+                              ? "text-white"
+                              : "text-[var(--text-secondary)] hover:bg-white/40 dark:hover:bg-white/5 hover:text-[var(--text-primary)]"
                           }`}
                         >
-                          {count}
-                        </span>
-                      </button>
-                    ))}
+                          {active && (
+                            <motion.span
+                              layoutId="pipelineActivePill"
+                              transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                              className="absolute inset-0 rounded-xl glass-pill-active"
+                            />
+                          )}
+                          <span className="relative z-10">{label}</span>
+                          <span
+                            className={`relative z-10 rounded-md px-1.5 py-0.2 font-mono text-[10px] ${
+                              active
+                                ? "bg-white/20 text-white"
+                                : "bg-[var(--glass-subtle-bg)] text-[var(--text-muted)]"
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -664,7 +748,7 @@ export function App() {
                   </div>
 
                   <div className="flex-1 min-w-0 space-y-3 w-full">
-                    <div className="flex items-center justify-between px-1 text-xs text-[var(--text-secondary)]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--text-secondary)]">
                       <span>
                         Showing{" "}
                         <strong className="font-mono text-[var(--text-primary)]">
@@ -676,15 +760,45 @@ export function App() {
                         </strong>{" "}
                         candidates
                       </span>
-                      {compareIds.length >= 2 && (
-                        <button
-                          type="button"
-                          onClick={() => setActiveSection("compare")}
-                          className="text-xs font-semibold text-violet-600 dark:text-violet-300 hover:underline"
-                        >
-                          Compare {compareIds.length} Selected →
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2.5">
+                        {compareIds.length >= 2 && (
+                          <button
+                            type="button"
+                            onClick={() => setActiveSection("compare")}
+                            className="text-xs font-semibold text-violet-600 dark:text-violet-300 hover:underline"
+                          >
+                            Compare {compareIds.length} Selected →
+                          </button>
+                        )}
+                        <div className="inline-flex rounded-xl glass-subtle p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setViewMode("cards")}
+                            aria-label="Card view"
+                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                              viewMode === "cards"
+                                ? "glass-pill-active"
+                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            <LayoutGrid className="h-3.5 w-3.5" />
+                            Cards
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setViewMode("table")}
+                            aria-label="Table view"
+                            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                              viewMode === "table"
+                                ? "glass-pill-active"
+                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            <Table2 className="h-3.5 w-3.5" />
+                            Table
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     {filteredCandidates.length === 0 ? (
@@ -719,6 +833,19 @@ export function App() {
                           Show All Candidates
                         </button>
                       </div>
+                    ) : viewMode === "table" ? (
+                      <CandidateTable
+                        candidates={filteredCandidates}
+                        blindMode={blindMode}
+                        anonMap={anonMap}
+                        requirements={parsedJd?.requirements ?? []}
+                        minExperienceYears={
+                          parsedJd?.min_experience_years ?? 0
+                        }
+                        compareIds={compareIds}
+                        onToggleCompare={toggleCompare}
+                        onInspect={setSelectedCandidateId}
+                      />
                     ) : (
                       filteredCandidates.map((candidate) => (
                         <CandidateCard

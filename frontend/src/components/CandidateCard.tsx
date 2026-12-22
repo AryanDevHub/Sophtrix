@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowRight,
@@ -119,7 +120,11 @@ export function CandidateCard({
   );
 
   return (
-    <article
+    <motion.article
+      layout
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       className={`rounded-3xl glass-panel glass-card-interactive p-4 sm:p-5 ${
         isSelectedForCompare
           ? "ring-2 ring-violet-500/60 border-violet-400/50"
@@ -286,39 +291,49 @@ export function CandidateCard({
             </div>
 
             {/* Secondary Collapsible Signal Breakdown */}
-            {showSignals && (
-              <div className="glass-subtle rounded-xl p-2.5 space-y-1.5 animate-fade-in">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
-                  <span>Weighted Signal Contribution</span>
-                  <span className="font-mono">
-                    Skills {candidate.skills_score.toFixed(0)} · Semantic{" "}
-                    {candidate.semantic_score.toFixed(0)} · Exp{" "}
-                    {candidate.experience_score.toFixed(0)} · Rerank{" "}
-                    {candidate.reranker_score.toFixed(0)}
-                  </span>
-                </div>
-                <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
-                  <div
-                    className="bg-emerald-400 transition-all duration-300"
-                    style={{ width: `${candidate.skills_score * norm.skills}%` }}
-                  />
-                  <div
-                    className="bg-cyan-400 transition-all duration-300"
-                    style={{ width: `${candidate.semantic_score * norm.semantic}%` }}
-                  />
-                  <div
-                    className="bg-amber-400 transition-all duration-300"
-                    style={{
-                      width: `${candidate.experience_score * norm.experience}%`,
-                    }}
-                  />
-                  <div
-                    className="bg-violet-400 transition-all duration-300"
-                    style={{ width: `${candidate.reranker_score * norm.reranker}%` }}
-                  />
-                </div>
-              </div>
-            )}
+            <AnimatePresence initial={false}>
+              {showSignals && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <div className="glass-subtle rounded-xl p-2.5 space-y-1.5 mt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
+                      <span>Weighted Signal Contribution</span>
+                      <span className="font-mono">
+                        Skills {candidate.skills_score.toFixed(0)} · Semantic{" "}
+                        {candidate.semantic_score.toFixed(0)} · Exp{" "}
+                        {candidate.experience_score.toFixed(0)} · Rerank{" "}
+                        {candidate.reranker_score.toFixed(0)}
+                      </span>
+                    </div>
+                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
+                      <div
+                        className="bg-emerald-400 transition-all duration-300"
+                        style={{ width: `${candidate.skills_score * norm.skills}%` }}
+                      />
+                      <div
+                        className="bg-cyan-400 transition-all duration-300"
+                        style={{ width: `${candidate.semantic_score * norm.semantic}%` }}
+                      />
+                      <div
+                        className="bg-amber-400 transition-all duration-300"
+                        style={{
+                          width: `${candidate.experience_score * norm.experience}%`,
+                        }}
+                      />
+                      <div
+                        className="bg-violet-400 transition-all duration-300"
+                        style={{ width: `${candidate.reranker_score * norm.reranker}%` }}
+                      />
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 
@@ -399,7 +414,7 @@ export function CandidateCard({
               <button
                 type="button"
                 onClick={() => onInspect(candidate.candidate_id)}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-md shadow-violet-500/20 hover:brightness-110 transition"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl glass-pill-active px-3.5 py-2 text-xs font-semibold hover:brightness-110 transition"
               >
                 Inspect Candidate
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -408,6 +423,6 @@ export function CandidateCard({
           </div>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

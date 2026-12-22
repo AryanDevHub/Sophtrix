@@ -1,3 +1,5 @@
+import { motion } from "framer-motion";
+
 interface ScoreRingProps {
   score: number;
   size?: number;
@@ -37,7 +39,7 @@ export function ScoreRing({
           className="text-slate-300/60 dark:text-white/10"
           strokeWidth={strokeWidth}
         />
-        <circle
+        <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
@@ -45,9 +47,10 @@ export function ScoreRing({
           stroke={strokeColor}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
-          strokeDashoffset={offset}
+          initial={{ strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: offset }}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
           strokeLinecap="round"
-          className="transition-all duration-300"
         />
       </svg>
       <span className="absolute font-mono text-xs font-bold text-[var(--text-primary)]">

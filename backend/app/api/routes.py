@@ -9,11 +9,17 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.auth.security import (
+    create_access_token,
+    hash_password,
+    verify_access_token,
+    verify_password,
+)
 from app.copilot.sophtrix_copilot import (
     CopilotIntent,
     EngineMode,
@@ -22,7 +28,9 @@ from app.copilot.sophtrix_copilot import (
 from app.database.db import (
     SessionLocal,
     append_audit_event,
+    create_user,
     get_session_applications_map,
+    get_user_by_email,
     list_screening_sessions,
     load_latest_screening_session,
     load_screening_session,
@@ -1062,6 +1070,23 @@ def get_latest_session(
     )
 
 
+@router.get("/sessions/{session_id}", response_model=ScreeningSessionResponse)
+def get_session_by_id(
+    session_id: str,
+    db: Session = Depends(get_db),
+) -> ScreeningSessionResponse:
+    session_data = load_screening_session(db, session_id)
+    if session_data is None:
+        raise HTTPException(
+            status_code=404, detail=f"Session '{session_id}' not found."
+        )
+    return simulate_session(
+        session_id=session_id,
+        payload=SimulateRequest(),
+        db=db,
+    )
+
+
 @router.get("/evaluation/benchmark")
 def get_evaluation_benchmark() -> Dict[str, Any]:
     report = run_evaluation()
@@ -1079,3 +1104,137 @@ def get_evaluation_benchmark() -> Dict[str, Any]:
         ],
         "per_candidate_ranks": report.per_candidate_ranks,
     }
+
+
+class AuthUserPayload(BaseModel):
+    id: str
+    name: str
+    email: str
+    role: str = "recruiter"
+    is_guest: bool = False
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: AuthUserPayload
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=128)
+    email: str = Field(..., min_length=5, max_length=255)
+    password: str = Field(..., min_length=6, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=255)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+@router.post("/auth/register", response_model=AuthResponse, status_code=201)
+def register_user(
+    payload: RegisterRequest,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    email = payload.email.strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+    if get_user_by_email(db, email) is not None:
+        raise HTTPException(
+            status_code=409, detail="An account with this email already exists."
+        )
+
+    user_id = f"usr_{uuid.uuid4().hex[:12]}"
+    record = create_user(
+        db,
+        user_id=user_id,
+        name=payload.name.strip(),
+        email=email,
+        password_hash=hash_password(payload.password),
+        role="recruiter",
+    )
+    token = create_access_token(
+        user_id=record.id,
+        name=record.name,
+        email=record.email,
+        role=record.role,
+        is_guest=False,
+    )
+    return AuthResponse(
+        token=token,
+        user=AuthUserPayload(
+            id=record.id,
+            name=record.name,
+            email=record.email,
+            role=record.role,
+            is_guest=False,
+        ),
+    )
+
+
+@router.post("/auth/login", response_model=AuthResponse)
+def login_user(
+    payload: LoginRequest,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    record = get_user_by_email(db, payload.email)
+    if record is None or not verify_password(payload.password, record.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    token = create_access_token(
+        user_id=record.id,
+        name=record.name,
+        email=record.email,
+        role=record.role,
+        is_guest=False,
+    )
+    return AuthResponse(
+        token=token,
+        user=AuthUserPayload(
+            id=record.id,
+            name=record.name,
+            email=record.email,
+            role=record.role,
+            is_guest=False,
+        ),
+    )
+
+
+@router.post("/auth/guest", response_model=AuthResponse)
+def enter_as_guest() -> AuthResponse:
+    guest_id = f"guest_{uuid.uuid4().hex[:10]}"
+    token = create_access_token(
+        user_id=guest_id,
+        name="Guest Recruiter",
+        email="guest@sophtrix.local",
+        role="guest",
+        is_guest=True,
+    )
+    return AuthResponse(
+        token=token,
+        user=AuthUserPayload(
+            id=guest_id,
+            name="Guest Recruiter",
+            email="guest@sophtrix.local",
+            role="guest",
+            is_guest=True,
+        ),
+    )
+
+
+@router.get("/auth/me", response_model=AuthUserPayload)
+def get_current_user(
+    authorization: Optional[str] = Header(default=None),
+) -> AuthUserPayload:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Missing bearer token.")
+    token = authorization.split(" ", 1)[1].strip()
+    payload = verify_access_token(token)
+    if payload is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired token.")
+    return AuthUserPayload(
+        id=str(payload["sub"]),
+        name=str(payload["name"]),
+        email=str(payload["email"]),
+        role=str(payload.get("role", "recruiter")),
+        is_guest=bool(payload.get("is_guest", False)),
+    )

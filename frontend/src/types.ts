@@ -231,3 +231,16 @@ export interface BenchmarkResponse {
   strategies: StrategyMetrics[];
   per_candidate_ranks: Record<string, Record<string, number>>;
 }
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  is_guest: boolean;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: AuthUser;
+}

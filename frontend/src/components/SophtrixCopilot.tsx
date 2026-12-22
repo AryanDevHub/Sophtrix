@@ -333,7 +333,7 @@ export function SophtrixCopilot({
           <button
             type="submit"
             disabled={!sessionId || loading || !question.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-sky-500 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-40 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl btn-aurora-ai px-4 py-2.5 text-xs font-semibold disabled:opacity-40"
           >
             <Send className="h-3.5 w-3.5" />
             Ask

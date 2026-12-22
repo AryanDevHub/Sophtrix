@@ -124,6 +124,54 @@ class InterviewScheduleRecord(Base):
     confirmed_at = Column(String(64), nullable=False)
 
 
+class UserRecord(Base):
+    __tablename__ = "users"
+
+    id = Column(String(64), primary_key=True, index=True)
+    name = Column(String(128), nullable=False)
+    email = Column(String(255), unique=True, index=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(32), default="recruiter", nullable=False)
+    created_at = Column(
+        String(64),
+        default=lambda: datetime.now(timezone.utc).isoformat(),
+    )
+
+
+def create_user(
+    db: Session,
+    *,
+    user_id: str,
+    name: str,
+    email: str,
+    password_hash: str,
+    role: str = "recruiter",
+) -> UserRecord:
+    record = UserRecord(
+        id=user_id,
+        name=name.strip(),
+        email=email.strip().lower(),
+        password_hash=password_hash,
+        role=role,
+    )
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+def get_user_by_email(db: Session, email: str) -> Optional[UserRecord]:
+    return (
+        db.query(UserRecord)
+        .filter(UserRecord.email == email.strip().lower())
+        .first()
+    )
+
+
+def get_user_by_id(db: Session, user_id: str) -> Optional[UserRecord]:
+    return db.query(UserRecord).filter(UserRecord.id == user_id).first()
+
+
 def get_engine(database_url: Optional[str] = None):
     url = _resolve_database_url(database_url)
     if url.startswith("sqlite"):
