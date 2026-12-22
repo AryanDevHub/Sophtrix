@@ -344,10 +344,10 @@ export function BatchUploadModal({
             >
               <FileUp className="h-6 w-6 text-violet-500 mb-2" />
               <span className="text-xs font-medium text-[var(--text-primary)]">
-                Drag & drop or click to select 1–20 candidate resumes
+                Drag &amp; drop or click to select resumes (no limit per batch)
               </span>
               <span className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                Supports PDF and Microsoft Word (.docx)
+                Supports unlimited .pdf and .docx resumes in one batch
               </span>
               <input
                 type="file"

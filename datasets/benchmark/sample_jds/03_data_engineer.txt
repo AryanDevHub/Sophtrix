@@ -1,0 +1,15 @@
+Data Engineer (Python & Cloud ETL)
+
+We are hiring a Data Engineer with at least 3 years of experience designing reliable batch and streaming data pipelines on cloud infrastructure.
+
+Responsibilities
+- Build and maintain scalable ETL/ELT pipelines using Python, SQL, and Apache Airflow.
+- Model analytical schemas and optimize complex queries in PostgreSQL and cloud data warehouses.
+- Deploy containerized batch processing jobs with Docker on AWS infrastructure.
+- Ensure data quality, lineage, observability, and deterministic pipeline reruns.
+
+Required Skills
+- Python, SQL, PostgreSQL, AWS, Docker
+
+Nice to Have
+- Airflow, Apache Spark, Redis, Kubernetes

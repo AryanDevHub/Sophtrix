@@ -1,0 +1,15 @@
+Full-Stack Engineer (React + Python)
+
+We are looking for a Full-Stack Engineer with at least 3 years of experience building responsive React web applications backed by Python APIs.
+
+Responsibilities
+- Build modular, accessible frontend interfaces using React, TypeScript, and modern CSS/Tailwind.
+- Design and maintain RESTful backend APIs in Python and FastAPI backed by PostgreSQL.
+- Collaborate with product designers to ship end-to-end user workflows quickly and reliably.
+- Write automated tests, optimize API latency, and support containerized deployments with Docker.
+
+Required Skills
+- Python, FastAPI, React, TypeScript, PostgreSQL
+
+Nice to Have
+- Docker, AWS, Redis

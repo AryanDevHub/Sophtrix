@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import {
   AlertTriangle,
   Download,
+  FileText,
+  FileUp,
   LayoutGrid,
   Loader2,
   ShieldCheck,
@@ -711,6 +713,22 @@ export function App() {
                       <Sliders className="h-3.5 w-3.5" />
                       Controls
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setUploadJdOpen(true)}
+                      className="glass-subtle inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-violet-400/50 transition"
+                    >
+                      <FileText className="h-3.5 w-3.5 text-violet-500" />
+                      Upload / Edit JD
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBatchUploadOpen(true)}
+                      className="glass-subtle inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-orange-400/50 transition"
+                    >
+                      <FileUp className="h-3.5 w-3.5 text-[#FF8A3D]" />
+                      Upload Resumes
+                    </button>
                     {session && (
                       <a
                         href={getExportShortlistUrl(session.session_id, blindMode)}
@@ -956,10 +974,14 @@ export function App() {
       <UploadJDModal
         open={uploadJdOpen}
         onClose={() => setUploadJdOpen(false)}
-        onJDAnalyzed={(nextJd, warnings) => {
+        initialParsedJd={parsedJd}
+        initialJdWarnings={jdWarnings}
+        onJDAnalyzed={(nextJd, warnings, openBatchAfter) => {
           setParsedJd(nextJd);
           setJdWarnings(warnings);
-          setBatchUploadOpen(true);
+          if (openBatchAfter) {
+            setBatchUploadOpen(true);
+          }
         }}
       />
 

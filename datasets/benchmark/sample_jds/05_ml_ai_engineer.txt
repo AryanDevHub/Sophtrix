@@ -1,0 +1,15 @@
+AI / ML Engineer (NLP & Applied LLMs)
+
+We are hiring an AI / ML Engineer with at least 3 years of experience deploying semantic search, NLP pipelines, and applied ML services into production.
+
+Responsibilities
+- Build and evaluate embedding, semantic retrieval, and reranking pipelines using Python and Sentence Transformers.
+- Wrap inference models in fast, deterministic FastAPI microservices with clean monitoring.
+- Containerize ML workloads with Docker and deploy reliably on AWS.
+- Design offline benchmark datasets, run ablation studies, and communicate model trade-offs clearly.
+
+Required Skills
+- Python, Sentence Transformers, FastAPI, Docker, AWS
+
+Nice to Have
+- PostgreSQL, Redis, Kubernetes, Machine Learning

@@ -1,0 +1,15 @@
+Frontend Engineer (React & TypeScript)
+
+We are seeking a Frontend Engineer with at least 2 years of experience crafting crisp, responsive web interfaces and reusable component libraries.
+
+Responsibilities
+- Build interactive, high-craft UI components using React, TypeScript, HTML, and CSS/Tailwind.
+- Translate Figma wireframes and design tokens into accessible, pixel-accurate screens.
+- Manage client-side state cleanly, optimize rendering performance, and eliminate layout shifts.
+- Partner with backend engineers to integrate REST APIs reliably.
+
+Required Skills
+- React, TypeScript, JavaScript, CSS, HTML
+
+Nice to Have
+- Figma, Tailwind, Node.js, Docker
