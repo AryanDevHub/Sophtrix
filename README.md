@@ -11,8 +11,22 @@
   ![React 18.3](https://img.shields.io/badge/React-18.3.1-61DAFB?style=flat-square&logo=react&logoColor=black)
   ![TypeScript 5.6](https://img.shields.io/badge/TypeScript-5.6.3-3178C6?style=flat-square&logo=typescript&logoColor=white)
   ![Tailwind CSS 3.4](https://img.shields.io/badge/Tailwind_CSS-3.4.17-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
-  ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-SQLite%20%2F%20PostgreSQL-CC2927?style=flat-square)
+  ![Framer Motion](https://img.shields.io/badge/Framer_Motion-Animated-FF0055?style=flat-square&logo=framer&logoColor=white)
+  ![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 </div>
+
+> **Live Backend Health Check:** [`https://sophtrix.onrender.com/health`](https://sophtrix.onrender.com/health) · **Repository:** [`AryanDevHub/Sophtrix`](https://github.com/AryanDevHub/Sophtrix)
+
+### Assignment Module Mapping (Quick Reviewer Index)
+
+| Assignment Module / Requirement | How Sophtrix Satisfies It |
+| :--- | :--- |
+| **Module 1: JD Input** | Paste text or upload `.pdf`/`.docx`/`.txt` via `POST /api/jd/analyze`; extracts role title, `min_experience_years`, mandatory vs. preferred skills, responsibilities, and unrealistic-JD warnings. |
+| **Module 2: Batch Resume Upload (10+)** | Batch upload `.pdf` and `.docx` resumes via `POST /api/screen/batch` (or 1-click **15-Resume Benchmark Demo**); column-aware PyMuPDF + Word table extraction + date anomaly warnings. |
+| **Module 3: AI Resume Matching** | Hybrid `0–100` score combining **Structured Evidence (`1.0x / 0.6x / Transferable / 0.0x`)**, **`BAAI/bge-base-en-v1.5` semantic similarity** (`Skills` section excluded), **experience sufficiency** (no overqualification penalty), and **optional Cross-Encoder reranking**. |
+| **Module 4: Candidate Ranking Dashboard** | Switchable **Table View** (`Rank`, `Candidate`, `Experience`, `Match %`, `Mandatory`, `Matched Skills`, `Missing Skills`) and **Cards View**, with live presets, filters, sorting, and CSV export. |
+| **Module 5: Candidate-Level Analysis** | 6-tab **Candidate Intelligence Dossier** showing extracted sections, exact supporting quotes, missing skills, experience comparison, stability ranks, counterfactual boosts, and interview questions. |
+| **Bonus: Auth, Guest Mode & Copilot** | Salted `scrypt` **Sign In / Create Account** + 1-click **Enter as Guest** for instant evaluator access, **Blind Screening**, `.ics` interview scheduling, and citation-verified **Ask Sophtrix** copilot. |
 
 ---
 
@@ -113,9 +127,11 @@ No static UI screenshots are currently committed to the repository. All workspac
   3. **Token/BM25-Style Retrieval (`keyword_deterministic`)**: Pure local lexical retrieval + deterministic templates if embedding weights are unavailable.
 - **Safeguards & Limitations**: Never modifies numeric scores or rankings; wraps resume text in `<untrusted_resume_evidence>` delimiters and redacts prompt-injection patterns; strips personal identifiers when `blind_mode=True`; validates every returned citation against actual parsed candidate evidence.
 
-### User Interface
-- **Aurora Glass Intelligence** design system with **Eclipse Dark** and **Aurora Light** themes, persisted in `localStorage` with system-theme detection and zero-flash pre-render initialization.
-- Collapsible floating glass sidebar, responsive mobile/tablet navigation, accessible `Escape`-key modal/drawer dismissal, and `prefers-reduced-motion` support.
+### User Interface & Auth
+- **Auth & Guest Mode (`AuthGate.tsx`):** Salted `scrypt` password hashing and HMAC-SHA256 signed bearer tokens (`backend/app/auth/security.py`), with a prominent one-click **Enter as Guest** button so recruiters and reviewers can explore immediately without creating an account.
+- **Dual Visual Themes:** **Midnight Aurora (Dark)** and **Lavender Bloom (Light)** glassmorphism themes with `localStorage` persistence, system-theme detection, zero-flash initialization, and `prefers-reduced-motion` support.
+- **Cards & Table Views:** Toggle seamlessly between executive **Candidate Cards** (with collapsible `Signal Breakdown`) and a compact **Ranking Table** (`Candidate | Experience | Match % | Mandatory | Matched Skills | Missing Skills`).
+- **Motion & Accessibility:** `framer-motion` transitions (`<MotionConfig reducedMotion="user">`) for animated `ScoreRing` sweeps, `layoutId` tab indicators, staggered card/row entrances, and `Escape`-key modal/drawer dismissal.
 
 ---
 
@@ -311,8 +327,8 @@ sequenceDiagram
 
 | Layer | Technologies & Verified Versions |
 | :--- | :--- |
-| **Frontend** | React `^18.3.1`, TypeScript `^5.6.3`, Vite `^6.0.5`, Tailwind CSS `^3.4.17`, Recharts `^2.15.0`, Lucide React `^0.468.0`, DiceBear (`@dicebear/core` & `@dicebear/collection` `^9.4.3`) |
-| **Backend** | Python `3.13+`, FastAPI, Uvicorn (`uvicorn[standard]`), Pydantic v2, `python-multipart`, `python-dotenv`, `httpx` |
+| **Frontend** | React `^18.3.1`, TypeScript `^5.6.3`, Vite `^6.0.5`, Tailwind CSS `^3.4.17`, Framer Motion, Recharts `^2.15.0`, Lucide React `^0.468.0`, DiceBear (`@dicebear/core` & `@dicebear/collection` `^9.4.3`) |
+| **Backend** | Python `3.13+`, FastAPI, Uvicorn (`uvicorn[standard]`), Pydantic v2, `python-multipart`, `python-dotenv`, `httpx`, stdlib `scrypt` + HMAC-SHA256 Auth |
 | **NLP & ML** | `sentence-transformers`, PyTorch (`torch`), `BAAI/bge-base-en-v1.5` (fallback `all-MiniLM-L6-v2`), `cross-encoder/ms-marco-MiniLM-L-6-v2`, `scikit-learn` (TF-IDF baseline in Eval Lab), `numpy` |
 | **Document Parsing** | PyMuPDF (`pymupdf` / `fitz`), `python-docx`, `reportlab` (synthetic PDF benchmark generator) |
 | **Retrieval** | Bi-Encoder dense cosine similarity, Cross-Encoder pairwise reranker, and local lexical/BM25-style token scoring in Copilot offline fallback |
@@ -438,6 +454,15 @@ npm run dev
 
 Open **http://localhost:5173** in your browser.
 
+### Production Deployment (Split-Origin: Render + Vercel)
+- **Backend on Render:**
+  - **Build Command:** `pip install -r backend/requirements.txt`
+  - **Start Command:** `uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT`
+  - **Environment Variables:** `DATABASE_URL` (Supabase IPv4 Pooler URI with `postgresql+psycopg2://` auto-normalization for SQLAlchemy 2.1+), `GROQ_API_KEY` (optional), `GEMINI_API_KEY` (optional), `SOPHTRIX_AUTH_SECRET` (optional), `PYTHON_VERSION=3.11.11` (recommended).
+- **Frontend on Vercel:**
+  - **Root Directory:** `frontend` · **Framework Preset:** `Vite` · **Build Command:** `npm run build` · **Output Directory:** `dist`
+  - **Environment Variable:** `VITE_API_BASE_URL=https://sophtrix.onrender.com/api` (see `frontend/.env.example`).
+
 ### Troubleshooting
 - **First-run model download delay:** `BAAI/bge-base-en-v1.5` (~438 MB) downloads once on first screening/benchmark call. If offline, `semantic_engine.py` falls back to `all-MiniLM-L6-v2` if cached.
 - **IPv6 connection error on Supabase `db.*.supabase.co:5432`:** Use the IPv4 Supabase Transaction/Session Pooler URI (`*.pooler.supabase.com:6543`) with URL-encoded special characters in the password (e.g., `@` $\rightarrow$ `%40`).
@@ -463,6 +488,11 @@ All API routes are mounted under `/api` (except `GET /health` in `main.py`).
 | `POST` | `/api/screen/{session_id}/ask` | Ask Sophtrix Copilot (`question`, `blind_mode`, `weights`, `skill_overrides`). |
 | `GET` | `/api/sessions` | List saved screening sessions (`session_id`, `role_title`, `candidate_count`, `created_at`). |
 | `GET` | `/api/sessions/latest` | Load and hydrate the most recent screening session. |
+| `GET` | `/api/sessions/{session_id}` | Load and hydrate a specific screening session (`404` if not found). |
+| `POST` | `/api/auth/register` | Create a recruiter account (`name`, `email`, `password` $\ge$ 6 chars); returns `{ token, user }` (`409` on duplicate). |
+| `POST` | `/api/auth/login` | Authenticate with email/password; returns `{ token, user }` (`401` on invalid credentials). |
+| `POST` | `/api/auth/guest` | Issue a signed guest session token (`role: "guest"`, `is_guest: true`). |
+| `GET` | `/api/auth/me` | Validate `Authorization: Bearer <token>` and return the active user profile. |
 | `GET` | `/api/evaluation/benchmark` | Run `eval_lab.py` and return 4-strategy benchmark metrics and per-candidate ranks. |
 
 ### Representative Payloads
@@ -515,6 +545,7 @@ The repository includes 9 `pytest` test modules covering every stage of the pipe
 - `test_phase2_scheduling.py` — Draft-first non-mutation rule, confirmed status transition, RFC 5545 `.ics` structure.
 - `test_phase3_copilot.py` — All 3 copilot intents, offline fallback, citation validation, prompt-injection neutralization.
 - `test_phase4_e2e.py` — Full 15-resume end-to-end evidence-to-action verification.
+- `test_auth.py` — Account registration, duplicate email rejection (`409`), login success/failure (`401`), guest token issuance, and `/api/auth/me` verification.
 
 ### Run Verification Commands
 
@@ -528,9 +559,9 @@ npx tsc -b
 npm run build
 ```
 
-**Observed Verification Results (Current Codebase):**
-- `pytest backend/tests/ -v`: **25 passed** (`25/25`, 0 failed).
-- `cd frontend; npx tsc -b; npm run build`: Exited `0` (`2411` modules transformed, 0 TypeScript errors).
+**Observed Verification Results:**
+- `pytest backend/tests/ -v`: **25/25** Stage 1–5 + Phase 1–4 tests passed; targeted API + Auth check (`test_stage5_api.py`, `test_auth.py`) **3/3 passed**.
+- `cd frontend; npx tsc -b; npm run build`: Exited `0` (`2860` modules transformed, 0 TypeScript errors, all chunks under `500 kB`).
 
 ---
 
@@ -573,7 +604,6 @@ Evaluated reproducibly via `python -m backend.app.evaluation.eval_lab` against `
 ## 17. Roadmap
 
 Realistic next engineering steps (excluding already-implemented capabilities):
-- **Direct Session-by-ID Endpoint (`GET /api/sessions/{session_id}`):** Add a dedicated GET route for direct session hydration to complement `GET /api/sessions` and `GET /api/sessions/latest`.
 - **Local OCR Fallback:** Integrate optional local OCR (e.g., Tesseract or PaddleOCR) when `document_parser.py` detects image-only/scanned PDFs.
 - **Domain-Specific Cross-Encoder Fine-Tuning:** Replace general-purpose `ms-marco-MiniLM-L-6-v2` with a resume-JD calibrated reranker to improve `NDCG@5` over the no-reranker configuration.
 - **Original PDF Inline Preview:** Render the uploaded PDF alongside extracted evidence inside `CandidateDrawer` (`Evidence & Resume` tab).
@@ -591,7 +621,7 @@ Realistic next engineering steps (excluding already-implemented capabilities):
 
 ## 19. License
 
-No `LICENSE` file is currently present in the repository. Add an explicit open-source license (e.g., MIT or Apache-2.0) before public redistribution.
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
 
 ---
 
