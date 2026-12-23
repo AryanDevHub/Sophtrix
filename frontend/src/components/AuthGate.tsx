@@ -111,9 +111,9 @@ export function AuthGate({
       </button>
 
       <motion.div
-        initial={{ opacity: 0, y: 18, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ opacity: 0, transform: "translateY(14px) scale(0.97)" }}
+        animate={{ opacity: 1, transform: "translateY(0px) scale(1)" }}
+        transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
         className="relative z-10 w-full max-w-md glass-panel-strong rounded-3xl p-6 sm:p-8 space-y-6"
       >
         {/* Brand */}

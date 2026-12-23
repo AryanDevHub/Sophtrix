@@ -143,7 +143,7 @@ export function GlassSidebar({
                     onClick={() => onSelectSection(item.id)}
                     className={`w-full flex items-center ${
                       collapsed ? "justify-center px-2" : "justify-between px-3"
-                    } rounded-2xl py-2.5 text-xs font-semibold transition-all duration-200 ${
+                    } rounded-2xl py-2.5 text-xs font-semibold transition-[background-color,color,border-color,transform] duration-150 ${
                       active
                         ? "glass-pill-active"
                         : "text-[var(--text-secondary)] hover:bg-white/50 dark:hover:bg-white/10 hover:text-[var(--text-primary)]"
@@ -175,7 +175,7 @@ export function GlassSidebar({
               onClick={onOpenCopilot}
               className={`w-full flex items-center ${
                 collapsed ? "justify-center px-2" : "justify-between px-3"
-              } rounded-2xl py-2.5 text-xs font-semibold border border-cyan-400/40 bg-gradient-to-r from-violet-500/10 to-cyan-500/15 text-violet-700 dark:text-cyan-300 hover:from-violet-500/20 hover:to-cyan-500/25 transition-all duration-200`}
+              } rounded-2xl py-2.5 text-xs font-semibold border border-cyan-400/40 bg-gradient-to-r from-violet-500/10 to-cyan-500/15 text-violet-700 dark:text-cyan-300 hover:from-violet-500/20 hover:to-cyan-500/25 transition-[background-color,color,border-color,transform] duration-150`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <Bot className="h-4 w-4 text-cyan-500 dark:text-cyan-400 shrink-0" />
@@ -209,7 +209,7 @@ export function GlassSidebar({
                     onClick={() => onSelectSection(item.id)}
                     className={`w-full flex items-center ${
                       collapsed ? "justify-center px-2" : "gap-2.5 px-3"
-                    } rounded-2xl py-2.5 text-xs font-semibold transition-all duration-200 ${
+                    } rounded-2xl py-2.5 text-xs font-semibold transition-[background-color,color,border-color,transform] duration-150 ${
                       active
                         ? "glass-pill-active"
                         : "text-[var(--text-secondary)] hover:bg-white/50 dark:hover:bg-white/10 hover:text-[var(--text-primary)]"

@@ -31,9 +31,9 @@ export function CandidateTable({
 }: CandidateTableProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, transform: "translateY(8px)" }}
+      animate={{ opacity: 1, transform: "translateY(0px)" }}
+      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
       className="glass-panel rounded-3xl overflow-hidden"
     >
       <div className="overflow-x-auto">
@@ -72,12 +72,12 @@ export function CandidateTable({
               return (
                 <motion.tr
                   key={c.candidate_id}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, transform: "translateY(6px)" }}
+                  animate={{ opacity: 1, transform: "translateY(0px)" }}
                   transition={{
-                    duration: 0.2,
-                    delay: Math.min(idx * 0.025, 0.25),
-                    ease: [0.22, 1, 0.36, 1],
+                    duration: 0.18,
+                    delay: Math.min(idx * 0.02, 0.2),
+                    ease: [0.23, 1, 0.32, 1],
                   }}
                   onClick={() => onInspect(c.candidate_id)}
                   className="cursor-pointer transition-colors hover:bg-white/40 dark:hover:bg-white/5"

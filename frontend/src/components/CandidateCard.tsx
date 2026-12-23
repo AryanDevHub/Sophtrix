@@ -121,10 +121,9 @@ export function CandidateCard({
 
   return (
     <motion.article
-      layout
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, transform: "translateY(8px)" }}
+      animate={{ opacity: 1, transform: "translateY(0px)" }}
+      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
       className={`rounded-3xl glass-panel glass-card-interactive p-4 sm:p-5 ${
         isSelectedForCompare
           ? "ring-2 ring-violet-500/60 border-violet-400/50"
@@ -312,21 +311,21 @@ export function CandidateCard({
                     </div>
                     <div className="flex h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-white/10">
                       <div
-                        className="bg-emerald-400 transition-all duration-300"
+                        className="bg-emerald-400 transition-[width] duration-200 ease-out"
                         style={{ width: `${candidate.skills_score * norm.skills}%` }}
                       />
                       <div
-                        className="bg-cyan-400 transition-all duration-300"
+                        className="bg-cyan-400 transition-[width] duration-200 ease-out"
                         style={{ width: `${candidate.semantic_score * norm.semantic}%` }}
                       />
                       <div
-                        className="bg-amber-400 transition-all duration-300"
+                        className="bg-amber-400 transition-[width] duration-200 ease-out"
                         style={{
                           width: `${candidate.experience_score * norm.experience}%`,
                         }}
                       />
                       <div
-                        className="bg-violet-400 transition-all duration-300"
+                        className="bg-violet-400 transition-[width] duration-200 ease-out"
                         style={{ width: `${candidate.reranker_score * norm.reranker}%` }}
                       />
                     </div>

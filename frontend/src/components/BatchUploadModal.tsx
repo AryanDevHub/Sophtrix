@@ -370,7 +370,7 @@ export function BatchUploadModal({
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--glass-subtle-bg)]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-violet-500 to-sky-400 transition-all duration-300"
+                    className="h-full rounded-full bg-gradient-to-r from-violet-500 to-sky-400 transition-[width] duration-200 ease-out"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
